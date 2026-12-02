@@ -87,6 +87,9 @@ const fileToDataUrl = (file) =>
     r.readAsDataURL(file);
   });
 
+// Endereço exibível de um arquivo enviado (no Fabric o arquivo é baixado do Storage; aqui já é a URL).
+export const urlDoArquivo = (ref) => Promise.resolve(ref);
+
 export const base44 = {
   // Ambiente local (não existe no SDK): habilita o seletor "Usuário de teste".
   isLocal: true,

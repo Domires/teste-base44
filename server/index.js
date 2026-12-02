@@ -15,6 +15,7 @@ import { createEntities, schemas } from "./lib/entities.js";
 import { HttpError, asyncRoute } from "./lib/http.js";
 import { DIST_DIR, UPLOADS_DIR } from "./lib/paths.js";
 import { functions } from "./functions/index.js";
+import { modeloPadrao, sendEmail } from "./lib/email.js";
 import { seedIfEmpty } from "./seed.js";
 
 const PORT = Number(process.env.API_PORT || process.env.PORT || 3001);
@@ -37,7 +38,8 @@ const contextFor = (req) => {
   const user = req.user;
   const entities = createEntities({ user, serviceRole: false });
   const sr = createEntities({ user, serviceRole: true });
-  return { req, user, base44: { entities, asServiceRole: { entities: sr } }, entities, sr };
+  // email: envio e modelo padrão (no Fabric: rayfin/functions/src/contexto.ts); pendentes: gravações de log a esperar
+  return { req, user, base44: { entities, asServiceRole: { entities: sr } }, entities, sr, email: { enviar: sendEmail, modeloPadrao }, pendentes: [] };
 };
 
 // ---------- auth (sem login: o usuário vem da plataforma no Base44; aqui, de lib/auth.js) ----------
@@ -100,8 +102,13 @@ app.post("/api/functions/:name", asyncRoute(async (req, res) => {
   requireUser(req);
   const fn = functions[req.params.name];
   if (!fn) throw new HttpError(404, `Função desconhecida: ${req.params.name}`);
-  const data = await fn(contextFor(req), req.body ?? {});
-  res.json({ data });
+  const ctx = contextFor(req);
+  try {
+    const data = await fn(ctx, req.body ?? {});
+    res.json({ data });
+  } finally {
+    await Promise.allSettled(ctx.pendentes);
+  }
 }));
 
 // ---------- integrations: upload ----------

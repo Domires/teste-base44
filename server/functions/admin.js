@@ -4,9 +4,7 @@
 // DeletarInspecaoParcialTransaction, além dos Patch/Remove diretos das telas de cadastro.
 import { z } from "zod";
 import { exigir, getAccess } from "../lib/access.js";
-import { findUser } from "../lib/auth.js";
-import { store } from "../lib/db.js";
-import { marcarTeste, modeloPadrao, sendEmail } from "../lib/email.js";
+import { marcarTeste } from "../lib/emailUtil.js";
 import { falha } from "../lib/http.js";
 import { carregarBase, filtrarResumo, hojeISO, inspecaoCompleta, resumirInspecao, PROGRAMAS_COM_PA } from "../lib/inspecoes.js";
 import { registrarAtividade } from "../lib/log.js";
@@ -150,9 +148,11 @@ function resultadoTexto(insp) {
 const listaEmails = (s) => [...new Set(String(s || "").split(/[;,\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
 const emailValido = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const SUFIXO = { individual: "Individual", lote: "Lote" };
-const padraoEmail = () => ({ Assunto: ASSUNTO_PADRAO, Corpo: modeloPadrao("PlanoDeAcao") });
+// ctx.email (montado por quem hospeda as funções — servidor local ou Fabric): { enviar({ to, subject, html }), modeloPadrao(nome) }
+const padraoEmail = (ctx) => ({ Assunto: ASSUNTO_PADRAO, Corpo: ctx.email.modeloPadrao("PlanoDeAcao") });
 
-async function configEmail(sr) {
+async function configEmail(ctx) {
+  const { sr } = ctx;
   const [c] = await sr.ConfiguracaoEmail.list();
   const modelos = Object.fromEntries(Object.entries(SUFIXO).map(([tipo, suf]) => {
     const Assunto = c?.[`Assunto${suf}`] || "", Corpo = c?.[`Corpo${suf}`] || "";
@@ -160,12 +160,12 @@ async function configEmail(sr) {
   }));
   return {
     id: c?.id || null, ModoTeste: !!c?.ModoTeste, DestinatariosTeste: listaEmails(c?.DestinatariosTeste), updated_date: c?.updated_date || null,
-    modelos, padrao: padraoEmail(),
+    modelos, padrao: padraoEmail(ctx),
   };
 }
 // Carrega a configuração para um envio; no modo teste exige ao menos um destinatário.
-async function configParaEnvio(sr) {
-  const c = await configEmail(sr);
+async function configParaEnvio(ctx) {
+  const c = await configEmail(ctx);
   if (c.ModoTeste && !c.DestinatariosTeste.length) falha("O modo teste de e-mails está ativo, mas sem destinatários. Configure em Admin › Programação › Configurar e-mails.");
   return c;
 }
@@ -189,19 +189,19 @@ export async function salvarModeloEmail(ctx, data) {
     ? { [`Assunto${suf}`]: "", [`Corpo${suf}`]: "" }
     : { [`Assunto${suf}`]: d.Assunto.replace(/[\r\n]+/g, " ").trim(), [`Corpo${suf}`]: d.Corpo.trim() };
   // corpo igual ao padrão não precisa ser guardado (assim futuras melhorias do padrão continuam valendo)
-  if (campos[`Corpo${suf}`] && campos[`Corpo${suf}`] === modeloPadrao("PlanoDeAcao").trim()) campos[`Corpo${suf}`] = "";
+  if (campos[`Corpo${suf}`] && campos[`Corpo${suf}`] === ctx.email.modeloPadrao("PlanoDeAcao").trim()) campos[`Corpo${suf}`] = "";
   if (campos[`Assunto${suf}`] === ASSUNTO_PADRAO) campos[`Assunto${suf}`] = "";
   await gravarConfigEmail(ctx.sr, campos);
   registrarAtividade(ctx, {
     aplicacao: APP, acao: `${d.restaurar ? "Restaurar padrão do" : "Editar"} ${TIPOS_MODELO[d.tipo].rotulo.toLowerCase()}`, funcao: "admin.salvarModeloEmail",
     modelo: { tipo: d.tipo, Assunto: campos[`Assunto${suf}`], CorpoTamanho: campos[`Corpo${suf}`].length },
   });
-  return { ...(await configEmail(ctx.sr)), avisos: variaveisDesconhecidas(d.Assunto, d.Corpo) };
+  return { ...(await configEmail(ctx)), avisos: variaveisDesconhecidas(d.Assunto, d.Corpo) };
 }
 
 export async function obterConfigEmail(ctx) {
   await admin(ctx);
-  return configEmail(ctx.sr);
+  return configEmail(ctx);
 }
 
 export async function salvarConfigEmail(ctx, data) {
@@ -215,7 +215,7 @@ export async function salvarConfigEmail(ctx, data) {
   const reg = { ModoTeste: d.ModoTeste, DestinatariosTeste: dest.join(";") };
   await gravarConfigEmail(sr, reg);
   registrarAtividade(ctx, { aplicacao: APP, acao: `Modo teste de e-mails ${d.ModoTeste ? "LIGADO" : "desligado"}`, funcao: "admin.salvarConfigEmail", modelo: reg });
-  return configEmail(sr);
+  return configEmail(ctx);
 }
 
 // Envia o e-mail de uma inspeção. Nunca lança erro: devolve a situação para o lote continuar.
@@ -241,11 +241,12 @@ async function enviarEmailPA(ctx, insp, origem, cfg, tipo) {
   const teste = cfg?.ModoTeste ? cfg.DestinatariosTeste : null;
   const msg = teste ? marcarTeste(assunto, html, destinatarios) : { subject: assunto, html };
   const enviadoPara = [], falhasDestinatarios = [];
-  let semSmtp = false;
+  let naoConfigurado = null;
   for (const to of teste || destinatarios) {
     try {
-      const r = await sendEmail({ to, ...msg }); // no Base44: sr.integrations.Core.SendEmail({ to, subject, html })
-      if (r.sent) enviadoPara.push(to); else semSmtp = true;
+      // um destinatário por chamada; { sent: false, motivo } = envio não configurado neste ambiente
+      const r = await ctx.email.enviar({ to, ...msg });
+      if (r.sent) enviadoPara.push(to); else naoConfigurado = r.motivo || "Envio de e-mail não configurado.";
     } catch (e) {
       const motivo = e?.message || String(e);
       falhasDestinatarios.push({ email: to, motivo });
@@ -259,7 +260,7 @@ async function enviarEmailPA(ctx, insp, origem, cfg, tipo) {
     return { ...base, ...extra, enviado: true, situacao: "enviado" };
   }
   if (falhasDestinatarios.length) return { ...base, ...extra, enviado: false, situacao: "falha", motivo: falhasDestinatarios.map((f) => `${f.email}: ${f.motivo}`).join(" | ") };
-  if (semSmtp) return { ...base, ...extra, enviado: false, situacao: "nao-configurado", motivo: "Servidor de e-mail (SMTP) não configurado — mensagem gravada em server/data/outbox" };
+  if (naoConfigurado) return { ...base, ...extra, enviado: false, situacao: "nao-configurado", motivo: naoConfigurado };
   return { ...base, ...extra, enviado: false, situacao: "falha", motivo: "Nenhum destinatário" };
 }
 
@@ -296,7 +297,7 @@ export async function enviarPAInspecao(ctx, data) {
   await admin(ctx);
   const { id: inspId } = z.object({ id }).parse(data);
   const insp = await ctx.sr.Inspecao.get(inspId);
-  const cfg = await configParaEnvio(ctx.sr);
+  const cfg = await configParaEnvio(ctx);
   const r = await enviarEmailPA(ctx, insp, "área selecionada", cfg, "individual");
   if (r.situacao === "sem-vinculo") falha("Área sem vínculo!");
   if (r.situacao === "falha") falha(`Falha ao enviar o e-mail: ${r.motivo}`); // já registrada no Log
@@ -324,7 +325,7 @@ export async function dispararSol(ctx, data) {
   const insps = (await sr.Inspecao.filter({ TipoDeFormulario: "SOL", EmAberto: { $ne: true }, Inativado: { $ne: true } }))
     .filter((i) => String(i.Data).startsWith(prefixo) && (!d.unidade || i.Unidade === d.unidade));
   const resultados = [];
-  const cfg = await configParaEnvio(sr);
+  const cfg = await configParaEnvio(ctx);
   for (const i of [...insps].sort(porDataCriacao)) resultados.push(await enviarEmailPA(ctx, i, "Disparo SOL", cfg, "lote"));
   return registrarLote(ctx, "Disparo SOL", "admin.dispararSol", d, resultados, cfg);
 }
@@ -343,7 +344,7 @@ export async function dispararGrd(ctx, data) {
   const insps = (await sr.Inspecao.filter({ TipoDeFormulario: "GRD", EmAberto: { $ne: true }, Inativado: { $ne: true } }))
     .filter((i) => i.Data >= ag.InspecaoDtInicial && i.Data <= ag.InspecaoDtFinal);
   const resultados = [];
-  const cfg = await configParaEnvio(sr);
+  const cfg = await configParaEnvio(ctx);
   for (const i of [...insps].sort(porDataCriacao)) resultados.push(await enviarEmailPA(ctx, i, "Disparo GRD", cfg, "lote"));
   return registrarLote(ctx, "Disparo GRD", "admin.dispararGrd", d, resultados, cfg);
 }
@@ -379,9 +380,9 @@ const CADASTROS = {
 };
 
 // Garante que pessoas cadastradas tenham conta de acesso (no Base44: convite de usuário pelo e-mail).
-function garantirConta(email, nome) {
-  if (!email || findUser(email)) return;
-  store.insert("User", { email: email.toLowerCase(), full_name: nome || email, role: "user" });
+async function garantirConta(sr, email, nome) {
+  if (!email || (await sr.User.filter({ email })).length) return;
+  await sr.User.create({ email: email.toLowerCase(), full_name: nome || email, role: "user" });
 }
 
 // Grava um registro de cadastro (usado pelo formulário e pela importação por Excel). Quem chama já validou o admin.
@@ -402,7 +403,7 @@ async function gravarCadastro(ctx, entidade, id, dadosBrutos) {
   if (cfg.pessoa && id) {
     for (const v of await sr.Vinculo.filter({ PessoaId: id })) await sr.Vinculo.update(v.id, { Nome: salvo.Nome, Email: salvo.Email, Cargo: salvo.Cargo || "" });
   }
-  if (cfg.conta) garantirConta(salvo.Email, salvo.Nome);
+  if (cfg.conta) await garantirConta(sr, salvo.Email, salvo.Nome);
   return salvo;
 }
 
@@ -640,24 +641,25 @@ export async function exportarPlanilha(ctx, data) {
 // ---------- Usuários (no Base44: gerenciado pela plataforma — convites e papéis admin/user) ----------
 export async function listarUsuarios(ctx) {
   await admin(ctx);
-  return sortPt(store.all("User"), "email").map((u) => ({ id: u.id, email: u.email, full_name: u.full_name, role: u.role, created_date: u.created_date }));
+  return sortPt(await ctx.sr.User.list(), "email").map((u) => ({ id: u.id, email: u.email, full_name: u.full_name, role: u.role, created_date: u.created_date }));
 }
 
 const usuarioSchema = z.object({ id: z.string().optional().nullable(), email: z.string().email(), full_name: z.string().max(200).default(""), role: z.enum(["admin", "user"]) });
 
 // Regras comuns ao cadastro manual e à importação por Excel
-function gravarUsuario(adminLogado, d) {
+async function gravarUsuario(sr, adminLogado, d) {
   const email = d.email.toLowerCase();
-  const dup = findUser(email);
+  const [dup] = await sr.User.filter({ email });
   if (dup && dup.id !== d.id) falha("Já existe um usuário com este e-mail.");
-  if (d.id && d.id === store.all("User").find((u) => u.email === adminLogado.email)?.id && d.role !== "admin") falha("Você não pode remover seu próprio perfil de administrador.");
-  return d.id ? store.update("User", d.id, { email, full_name: d.full_name, role: d.role }) : store.insert("User", { email, full_name: d.full_name, role: d.role }, adminLogado.email);
+  const [eu] = await sr.User.filter({ email: adminLogado.email });
+  if (d.id && d.id === eu?.id && d.role !== "admin") falha("Você não pode remover seu próprio perfil de administrador.");
+  return d.id ? sr.User.update(d.id, { email, full_name: d.full_name, role: d.role }) : sr.User.create({ email, full_name: d.full_name, role: d.role });
 }
 
 export async function salvarUsuario(ctx, data) {
   const a = await admin(ctx);
   const d = usuarioSchema.parse(data);
-  const u = gravarUsuario(a, d);
+  const u = await gravarUsuario(ctx.sr, a, d);
   registrarAtividade(ctx, { aplicacao: APP, acao: `${d.id ? "Editar" : "Inserir"} usuário`, funcao: "admin.salvarUsuario", modelo: { email: d.email.toLowerCase(), role: d.role } });
   return { id: u.id };
 }
@@ -679,8 +681,8 @@ export async function importarUsuarios(ctx, data) {
     try {
       const email = l.email.trim().toLowerCase();
       if (!z.string().email().safeParse(email).success) falha(`E-mail inválido: "${l.email}"`);
-      const atual = findUser(email);
-      gravarUsuario(a, usuarioSchema.parse({
+      const [atual] = await ctx.sr.User.filter({ email });
+      await gravarUsuario(ctx.sr, a, usuarioSchema.parse({
         id: atual?.id || null,
         email,
         full_name: l.full_name?.trim() || atual?.full_name || "",
@@ -702,10 +704,10 @@ export async function importarUsuarios(ctx, data) {
 export async function removerUsuario(ctx, data) {
   const a = await admin(ctx);
   const { id: uid } = z.object({ id }).parse(data);
-  const u = store.get("User", uid);
+  const u = await ctx.sr.User.get(uid).catch((e) => (e?.status === 404 ? null : Promise.reject(e)));
   if (!u) return { ok: true };
   if (u.email === a.email) falha("Você não pode remover o seu próprio usuário.");
-  store.remove("User", uid);
+  await ctx.sr.User.delete(uid);
   registrarAtividade(ctx, { aplicacao: APP, acao: "Remover usuário", funcao: "admin.removerUsuario", modelo: { email: u.email } });
   return { ok: true };
 }

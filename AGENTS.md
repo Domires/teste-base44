@@ -4,6 +4,11 @@ Este projeto é a **migração dos 3 apps Power Apps** do Programa SOL, GRD & SG
 
 Ele foi escrito para ficar o mais próximo possível da estrutura de um app Base44 (template TanStack). A intenção é que o Base44 **importe este projeto e faça apenas as adaptações de plataforma** listadas abaixo. **Toda a regra de negócio já está pronta e testada** — preserve-a.
 
+> **Branch `fabric`:** o app também está modelado como **Microsoft Fabric App** (Rayfin) — ver [`FABRIC.md`](FABRIC.md).
+> As regras de `server/functions/*.js` são compartilhadas: dependem só do `ctx` (`ctx.sr`, `ctx.user`, `ctx.email`,
+> `ctx.pendentes`), que o servidor local e as funções do Fabric montam cada um do seu jeito. Ao mudar uma regra,
+> rode `npm run test:e2e` **e** `npm run test:fabric`.
+
 ## Objetivo para o Base44
 
 1. Criar as entidades a partir de `base44/entities/*.jsonc` (já estão no formato do Base44, com `rls`).

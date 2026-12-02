@@ -1,0 +1,19 @@
+{
+  "name": "rayfin-functions",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Funções do Fabric App (Rayfin): as regras de server/functions/*.js expostas com udf.func. Ver FABRIC.md.",
+  "main": "src/function_app.ts",
+  "scripts": {
+    "gerar": "node scripts/gerar.mjs",
+    "build": "node scripts/gerar.mjs && node ../../node_modules/typescript/bin/tsc -p tsconfig.json",
+    "typecheck": "node ../../node_modules/typescript/bin/tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@microsoft/fabric-user-data-functions": "2.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7"
+  }
+}

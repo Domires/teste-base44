@@ -1,4 +1,5 @@
 import { ClipboardList, Gauge, Info, PenLine } from "lucide-react";
+import { ImagemArquivo } from "@/components/Arquivo";
 import { Etiqueta, Secao, Valor } from "@/components/comum";
 import { GaleriaFotos } from "@/components/inspecao/FotosItem";
 import ResultadoInspecao from "@/components/ResultadoInspecao";
@@ -82,7 +83,7 @@ export default function InspecaoDetalhe({ insp, tipoInspecao, compacto }) {
   );
   const assinatura = insp.AssinaturaUrl && (
     <Secao titulo="Assinatura" descricao={insp.RespAcompanhamento} icone={PenLine}>
-      <img src={insp.AssinaturaUrl} alt="Assinatura" className="mx-auto max-h-36 w-full rounded-lg border bg-white object-contain" />
+      <ImagemArquivo src={insp.AssinaturaUrl} alt="Assinatura" className="mx-auto max-h-36 w-full rounded-lg border bg-white object-contain" />
     </Secao>
   );
   return (

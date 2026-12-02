@@ -5,3 +5,12 @@ server/data/
 *.log
 .tanstack/
 src/routeTree.gen.ts
+
+# Fabric App (Rayfin)
+.env.local
+.env.*.local
+rayfin/.env*
+rayfin/.deployments.json
+rayfin/.temp/
+rayfin/functions/node_modules/
+rayfin/functions/local.settings.json

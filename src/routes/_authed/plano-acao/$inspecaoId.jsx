@@ -3,6 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, CalendarDays, Eye, Gauge, Info, ListTodo, Lock, PenLine, ShieldOff } from "lucide-react";
 import { toast } from "sonner";
+import { ImagemArquivo } from "@/components/Arquivo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LegendaPA, LogoPrograma, PageHeader, Secao, Trilha } from "@/components/comum";
@@ -104,7 +105,7 @@ function PlanoDeAcao() {
           </Secao>
           {insp.AssinaturaUrl && (
             <Secao titulo="Assinatura" descricao={insp.RespAcompanhamento} icone={PenLine}>
-              <img src={insp.AssinaturaUrl} alt="Assinatura" className="mx-auto max-h-32 w-full rounded-lg border bg-white object-contain" />
+              <ImagemArquivo src={insp.AssinaturaUrl} alt="Assinatura" className="mx-auto max-h-32 w-full rounded-lg border bg-white object-contain" />
             </Secao>
           )}
         </div>

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Camera, Download, File, FileArchive, FileAudio, FileSpreadsheet, FileText, FileVideo, Loader2, Paperclip, X, ZoomIn } from "lucide-react";
 import { toast } from "sonner";
+import { ImagemArquivo, LinkArquivo } from "@/components/Arquivo";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ehImagem, enviarArquivo, extensao, nomeArquivo } from "@/lib/upload";
 import { errMsg } from "@/lib/format";
@@ -26,12 +27,12 @@ function CartaoArquivo({ url, tamanho = "h-20 w-20", children }) {
   const nome = nomeArquivo(url);
   return (
     <div className={cn("group relative overflow-hidden rounded-md border bg-white", tamanho)}>
-      <a href={url} target="_blank" rel="noopener noreferrer" download={nome} title={`Baixar ${nome}`} aria-label={`Baixar ${nome}`} data-anexo={nome}
+      <LinkArquivo href={url} target="_blank" rel="noopener noreferrer" download={nome} title={`Baixar ${nome}`} aria-label={`Baixar ${nome}`} data-anexo={nome}
         className="flex h-full w-full flex-col items-center justify-center gap-1 px-1.5 text-center transition hover:bg-muted/60">
         <Icone className={cn("h-6 w-6 shrink-0", cor)} />
         <span className="line-clamp-2 w-full break-all text-[10px] leading-tight text-foreground/80">{nome}</span>
         {ext && <span className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">{ext}</span>}
-      </a>
+      </LinkArquivo>
       <Download className="pointer-events-none absolute bottom-1 right-1 h-3 w-3 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
       {children}
     </div>
@@ -43,7 +44,7 @@ function Ampliar({ url, onClose }) {
     <Dialog open={!!url} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-3xl p-2">
         <DialogTitle className="sr-only">Foto</DialogTitle>
-        {url && <img src={url} alt="Evidência ampliada" className="max-h-[80vh] w-full rounded object-contain" />}
+        {url && <ImagemArquivo src={url} alt="Evidência ampliada" className="max-h-[80vh] w-full rounded object-contain" />}
       </DialogContent>
     </Dialog>
   );
@@ -86,7 +87,7 @@ export default function FotosItem({ fotos = [], onChange, disabled, max = 10, ro
       {fotos.map((url) =>
         ehImagem(url) ? (
           <div key={url} className="group relative h-20 w-20 overflow-hidden rounded-md border bg-muted">
-            <img src={url} alt="Evidência" className="h-full w-full object-cover" loading="lazy" />
+            <ImagemArquivo src={url} alt="Evidência" className="h-full w-full object-cover" loading="lazy" />
             <button type="button" onClick={() => setZoom(url)} className="absolute bottom-1 left-1 rounded bg-black/50 p-1 text-white" aria-label="Ampliar">
               <ZoomIn className="h-3.5 w-3.5" />
             </button>
@@ -128,7 +129,7 @@ export function GaleriaFotos({ fotos = [] }) {
       {fotos.map((url) =>
         ehImagem(url) ? (
           <button key={url} type="button" onClick={() => setZoom(url)} className="h-16 w-16 overflow-hidden rounded-lg border bg-muted ring-offset-2 transition hover:ring-2 hover:ring-primary/40">
-            <img src={url} alt="Foto" className="h-full w-full object-cover" loading="lazy" />
+            <ImagemArquivo src={url} alt="Foto" className="h-full w-full object-cover" loading="lazy" />
           </button>
         ) : (
           <CartaoArquivo key={url} url={url} tamanho="h-16 w-24" />

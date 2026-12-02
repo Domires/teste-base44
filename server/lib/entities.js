@@ -7,6 +7,9 @@ import path from "node:path";
 import { store } from "./db.js";
 import { ENTITIES_DIR } from "./paths.js";
 import { HttpError } from "./http.js";
+import { eq, matches, parseArgs, sortRecords } from "./consulta.js";
+
+export { matches };
 
 const stripJsonComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/.*$/gm, "$1");
 
@@ -19,56 +22,7 @@ export const schemas = Object.fromEntries(
     }),
 );
 
-// ---------- consulta ----------
-const norm = (v) => (typeof v === "string" ? v.trim().toLowerCase() : v);
-const eq = (a, b) => (typeof a === "string" && typeof b === "string" ? norm(a) === norm(b) : a === b);
-
-function matchValue(value, cond) {
-  if (cond && typeof cond === "object" && !Array.isArray(cond)) {
-    return Object.entries(cond).every(([op, arg]) => {
-      switch (op) {
-        case "$in": return (arg || []).some((x) => (Array.isArray(value) ? value.some((v) => eq(v, x)) : eq(value, x)));
-        case "$nin": return !(arg || []).some((x) => eq(value, x));
-        case "$ne": return !eq(value, arg);
-        case "$gt": return value != null && value > arg;
-        case "$gte": return value != null && value >= arg;
-        case "$lt": return value != null && value < arg;
-        case "$lte": return value != null && value <= arg;
-        case "$exists": return arg ? value != null && value !== "" : value == null || value === "";
-        case "$regex": return typeof value === "string" && new RegExp(arg, cond.$options || "i").test(value);
-        case "$options": return true;
-        default: return false;
-      }
-    });
-  }
-  if (Array.isArray(value) && !Array.isArray(cond)) return value.some((v) => eq(v, cond));
-  if (cond == null) return value == null || value === "";
-  return eq(value, cond);
-}
-
-export function matches(record, query = {}) {
-  return Object.entries(query || {}).every(([key, cond]) => {
-    if (key === "$or") return cond.some((q) => matches(record, q));
-    if (key === "$and") return cond.every((q) => matches(record, q));
-    return matchValue(record[key], cond);
-  });
-}
-
-function sortRecords(rows, sort) {
-  if (!sort) return rows;
-  const keys = String(sort).split(",").map((k) => k.trim()).filter(Boolean);
-  return [...rows].sort((a, b) => {
-    for (const k of keys) {
-      const desc = k.startsWith("-");
-      const f = desc ? k.slice(1) : k;
-      const va = a[f] ?? "";
-      const vb = b[f] ?? "";
-      const c = typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb), "pt-BR", { numeric: true });
-      if (c !== 0) return desc ? -c : c;
-    }
-    return 0;
-  });
-}
+// ---------- consulta (regras compartilhadas com as funções do Fabric: ./consulta.js) ----------
 
 // ---------- regras de acesso (rls do .jsonc) ----------
 function interpolate(v, user) {
@@ -111,12 +65,6 @@ function validate(name, data, { partial = false } = {}) {
 }
 
 // ---------- cliente ----------
-function parseArgs(a, b) {
-  // aceita filter(q, "-campo", 50) e filter(q, { sort, limit, skip })
-  if (a && typeof a === "object") return { sort: a.sort, limit: a.limit, skip: a.skip };
-  return { sort: a, limit: b };
-}
-
 function entityClient(name, { user, serviceRole }) {
   const schema = schemas[name];
   if (!schema && name !== "User") throw new HttpError(404, `Entidade desconhecida: ${name}`);

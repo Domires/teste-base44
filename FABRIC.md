@@ -1,0 +1,103 @@
+# Programa SOL, GRD & SGI no Microsoft Fabric (Fabric Apps / Rayfin)
+
+Esta branch (`fabric`) modela o app como um **Fabric App** (Rayfin, SDK/CLI 2.1.0 — *preview*). O ambiente local
+(`npm run dev`, servidor Node + SQLite) continua funcionando igual. As **regras de negócio são as mesmas** nos dois
+ambientes: `server/functions/*.js` roda no servidor local e também dentro das funções do Fabric.
+
+## Como fica cada parte
+
+| Parte | Local (`npm run dev`) | Fabric App |
+| --- | --- | --- |
+| Site (React) | Vite + `server/index.js` | **Static hosting** do Fabric (`dist/`, gerado por `npm run build:fabric`) |
+| Login | seletor "Usuário de teste" | **Entra ID pelo Fabric**: automático dentro do portal; fora dele, botão "Entrar com o Fabric" |
+| Banco de dados | SQLite (`server/data/app.db`) | **SQL do app** (MSSQL), tabelas geradas de `rayfin/data/*.ts` |
+| Regras (funções) | `POST /api/functions/<nome>` | **Funções do app** (`rayfin/functions`): uma por função do `src/lib/fns.js` (`admin.indicadores` → `admin_indicadores`) |
+| Fotos, assinaturas e anexos | pasta `server/data/uploads` (`/uploads/...`) | **Storage do app**, pasta `arquivos` (até 25 MB); no banco fica `fabric://arquivos/<mês>/<uuid>__nome.ext` |
+| E-mail do plano de ação | SMTP (ou arquivo em `outbox`) | **Ainda não envia** (ver "E-mail" abaixo) |
+
+### Banco de dados
+- Uma tabela por entidade: o Rayfin usa o plural do nome da classe (`Inspecaos`, `PlanoDeAcaos`, `Usuarios`...).
+- Toda tabela tem `id` (uuid), `created_date`, `updated_date` (texto ISO) e `created_by` (e-mail).
+- O `Checklist` e as `Metricas` da inspeção, que no Base44/local ficam dentro do registro, viram as tabelas filhas
+  `ItemInspecaos` e `MetricaInspecaos`. As fotos de cada item ficam numa coluna de texto em JSON.
+- Textos com mais de 4000 caracteres (corpo dos modelos de e-mail, ação do plano) continuam na tabela `TextoLongos`.
+- **O navegador não grava direto no banco**: toda gravação passa pelas funções, que checam o perfil
+  (admin/inspetor/auditor/preenchedor) como no servidor local. As regras de leitura em `rayfin/data` limitam a leitura
+  direta (ex.: cada inspetor só lê as próprias inspeções).
+- As funções acessam o banco com `ctx.sql` (identidade do app). A camada `rayfin/functions/src/sqlEntidades.ts`
+  oferece às regras a mesma interface do banco local (`list/filter/get/create/update/delete`).
+
+### Perfis e administradores
+- O perfil (admin/usuário) vem da tabela `Usuarios`, gerenciada em **Admin › Usuários**, como no local.
+- Para o primeiro acesso há o segredo **`ADMINS_INICIAIS`**: e-mails separados por `;`. Quem estiver na lista entra
+  sempre como administrador.
+- Quem tem acesso ao app no Fabric mas não está em `Usuarios` entra como usuário comum. O que cada um vê depende
+  dos cadastros (Inspetor, Auditor) e dos vínculos, como hoje.
+
+### E-mail (pendente)
+Sem app registration no Entra ID não há envio pelo Microsoft Graph. Por enquanto o envio do Fabric devolve
+**"nao-configurado"**. A tela Disparos mostra essa situação, e a inspeção não é marcada como "e-mail enviado". O
+restante do fluxo (modelos, destinatários, log) funciona.
+Solução prevista: um fluxo do **Power Automate** com gatilho HTTP. Basta trocar `enviarEmail` em
+`rayfin/functions/src/contexto.ts`, mantendo o retorno `{ sent, motivo }` e enviando um destinatário por chamada.
+
+## Pré-requisitos
+- Node.js 20+ (testado com 24), `npm install` na raiz e em `rayfin/functions`.
+- Workspace do Fabric com capacidade e permissão para criar Fabric Apps (*preview*).
+- No Windows o caminho desta pasta tem `&`, o que quebra o `npx`. Por isso use **`npm run rayfin -- <comando>`**
+  (chama `node node_modules/@microsoft/rayfin-cli/scripts/main`).
+
+## Deploy
+```bash
+npm install
+npm --prefix rayfin/functions install
+
+npm run rayfin -- login                       # conta Microsoft com acesso ao workspace
+npm run rayfin -- up                          # cria/atualiza o item: banco, storage, funções e site
+npm run rayfin -- secret set ADMINS_INICIAIS  # ex.: "fulano@icl-group.com;ciclano@icl-group.com"
+```
+O `up` roda os builds configurados em `rayfin/rayfin.yml`: `npm run build` em `rayfin/functions` (gera
+`src/function_app.ts` e confere os tipos) e `npm run build:fabric` na raiz (site com o cliente do Fabric).
+
+### Primeira carga de dados
+O banco do app começa vazio. Para levar os cadastros (unidades, áreas, processos, checklists, pilares, pessoas,
+vínculos, tipos de inspeção, usuários) e, se quiser, o histórico:
+```bash
+node node_modules/typescript/bin/tsc -b rayfin
+node rayfin/ferramentas/gerar-carga-sql.mjs server/data/app.db rayfin/.temp/carga-inicial.sql   # --sem-historico = só cadastros
+```
+Depois rode o `.sql` gerado no banco do app (editor de consultas do banco SQL do item no Fabric, SSMS ou Azure Data
+Studio), **com o banco vazio**. O script mantém ids e datas e usa a mesma separação em tabelas da camada das funções.
+Fotos antigas (`/uploads/...`) não são copiadas para o Storage: as referências continuam apontando para o servidor antigo.
+
+## Desenvolvimento e testes
+- `npm run test:fabric` roda a bateria `tests/e2e-api.mjs` **contra as funções do Fabric**, sem deploy. As funções
+  são empacotadas com esbuild como no deploy e rodam sobre um SQL emulado (SQLite com as tabelas geradas de
+  `rayfin/data`). Não substitui um teste no Fabric de verdade (T-SQL real, limites do serviço, login), mas pega
+  diferenças de regra e de mapeamento das tabelas.
+- `npm run test:e2e` continua testando o ambiente local (API e interface).
+- `npm run dev:fabric` abre o site em modo Fabric apontando para um app já publicado. Precisa de `VITE_RAYFIN_API_URL`,
+  `VITE_RAYFIN_PUBLISHABLE_KEY` e `VITE_FABRIC_*` num `.env.local`, e de `http://localhost:5173` em `allowedRedirectUris`.
+- Ao criar uma função nova em `server/functions` e `src/lib/fns.js`, rode `npm --prefix rayfin/functions run build`
+  para registrar a função no Fabric (o `function_app.ts` é gerado).
+
+## Arquivos
+| Arquivo | O que é |
+| --- | --- |
+| `rayfin/rayfin.yml` | Configuração do item (auth Fabric, banco MSSQL, storage, funções, site) |
+| `rayfin/data/*.ts` | Entidades (tabelas, tipos, tamanhos e regras de leitura) |
+| `rayfin/storage/Arquivos.ts` | Pasta `arquivos` do Storage (25 MB, leitura/gravação para usuários logados) |
+| `rayfin/functions/scripts/gerar.mjs` | Gera `src/function_app.ts` (registro das funções) e `src/modelos.gerado.ts` (modelo de e-mail padrão) |
+| `rayfin/functions/src/executar.ts` | Executa a regra de `server/functions` e devolve `{ ok, data }` / `{ ok: false, status, message }` |
+| `rayfin/functions/src/contexto.ts` | Usuário logado, perfil, admins iniciais, e-mail (pendente) |
+| `rayfin/functions/src/sqlEntidades.ts` | Camada de dados sobre `ctx.sql` (mesma interface do banco local) |
+| `rayfin/ferramentas/` | SQL emulado (testes) e gerador da carga inicial |
+| `src/api/fabricClient.js` | Cliente do navegador no Fabric, com a mesma interface de `base44Client.js` (o Vite troca um pelo outro no modo `fabric`) |
+| `src/components/Arquivo.jsx` | Exibe/baixa arquivos `fabric://` do Storage (no local, usa a URL direto) |
+| `tests/fabric/` | Servidor e roteiro do `npm run test:fabric` |
+
+## Limitações conhecidas (preview)
+- `ctx.sql` só funciona com o app publicado (não há execução local das funções com banco real).
+- Resultados de consulta são limitados por chamada: a camada de dados pagina de 500 em 500 linhas.
+- Tempo máximo de uma função: 240 s; parâmetros até 4 MB (fotos vão direto ao Storage, não passam pelas funções).
+- O SDK está em *preview*: confira mudanças de API ao atualizar `@microsoft/rayfin-*`.

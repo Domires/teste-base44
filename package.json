@@ -9,13 +9,24 @@
     "dev:server": "node --env-file-if-exists=.env server/index.js",
     "dev:web": "node node_modules/vite/bin/vite.js",
     "build": "node node_modules/vite/bin/vite.js build",
+    "build:fabric": "node node_modules/vite/bin/vite.js build --mode fabric",
+    "dev:fabric": "node node_modules/vite/bin/vite.js --mode fabric",
     "start": "node --env-file-if-exists=.env server/index.js",
     "seed": "node --env-file-if-exists=.env server/seed.js",
     "seed:reset": "node --env-file-if-exists=.env server/seed.js --reset",
     "test:e2e": "node tests/rodar-e2e.mjs",
+    "test:fabric": "node node_modules/typescript/bin/tsc -b rayfin && node tests/fabric/rodar-e2e-fabric.mjs",
+    "rayfin": "node node_modules/@microsoft/rayfin-cli/scripts/main",
     "popular": "node --env-file-if-exists=.env server/popular.js"
   },
   "dependencies": {
+    "@microsoft/rayfin-auth": "^2.1.0",
+    "@microsoft/rayfin-auth-provider-fabric": "^2.1.0",
+    "@microsoft/rayfin-client": "^2.1.0",
+    "@microsoft/rayfin-core": "^2.1.0",
+    "@microsoft/rayfin-functions": "^2.1.0",
+    "@microsoft/rayfin-local-dev": "^2.1.0",
+    "@microsoft/rayfin-storage": "^2.1.0",
     "@radix-ui/react-alert-dialog": "^1.1.6",
     "@radix-ui/react-checkbox": "^1.1.4",
     "@radix-ui/react-dialog": "^1.1.6",
@@ -44,12 +55,14 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@microsoft/rayfin-cli": "^2.1.0",
     "@tanstack/router-plugin": "^1.120.0",
     "@vitejs/plugin-react": "^4.4.1",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.5.3",
     "puppeteer-core": "^23.11.1",
     "tailwindcss": "^3.4.17",
+    "typescript": "^5.9.3",
     "vite": "^6.3.5"
   },
   "engines": {
