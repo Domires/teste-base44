@@ -72,9 +72,9 @@ const logado = (client) => !!client.auth.getSession?.()?.isAuthenticated;
 const precisaEntrar = () => new ApiError(401, "Entre com sua conta do Microsoft Fabric para usar o app.", { precisaEntrar: true });
 
 // ---------- funções ----------
-// mesmo nome gerado por rayfin/functions/scripts/gerar.mjs: "admin.indicadores" -> "adminIndicadores"
-// (sem "_": no Fabric, funções com "_" no nome falham com WorkloadException/NotFound)
-const nomeFabric = (nome) => nome.replace(/\.(\w)/g, (_, c) => c.toUpperCase());
+// mesmo nome gerado por rayfin/functions/scripts/gerar.mjs: "admin.indicadores" -> "gestaoIndicadores"
+// (no Fabric, funções cujo nome começa com "admin" falham com WorkloadException/NotFound)
+const nomeFabric = (nome) => nome.replace(/^admin\./, "gestao.").replace(/\.(\w)/g, (_, c) => c.toUpperCase());
 
 async function chamar(nome, dados) {
   const { client } = await iniciar();

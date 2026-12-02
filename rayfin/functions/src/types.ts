@@ -61,123 +61,123 @@ export type AppFunctionsSchema = {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminIndicadores: {
+  gestaoIndicadores: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminListarInspecoes: {
+  gestaoListarInspecoes: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminObterInspecao: {
+  gestaoObterInspecao: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminEditarInspecao: {
+  gestaoEditarInspecao: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminInativarInspecao: {
+  gestaoInativarInspecao: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminDescartarEmAberto: {
+  gestaoDescartarEmAberto: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminEnviarPAInspecao: {
+  gestaoEnviarPAInspecao: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminAreasSemResponsaveis: {
+  gestaoAreasSemResponsaveis: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminDispararSol: {
+  gestaoDispararSol: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminDispararGrd: {
+  gestaoDispararGrd: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminObterConfigEmail: {
+  gestaoObterConfigEmail: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminSalvarConfigEmail: {
+  gestaoSalvarConfigEmail: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminSalvarModeloEmail: {
+  gestaoSalvarModeloEmail: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminSalvarCadastro: {
+  gestaoSalvarCadastro: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminRemoverCadastro: {
+  gestaoRemoverCadastro: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminImportarCadastro: {
+  gestaoImportarCadastro: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminImportarVinculos: {
+  gestaoImportarVinculos: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminDadosVinculos: {
+  gestaoDadosVinculos: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminVincularLocal: {
+  gestaoVincularLocal: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminDesvincularLocal: {
+  gestaoDesvincularLocal: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminVincularPessoa: {
+  gestaoVincularPessoa: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminDesvincularPessoa: {
+  gestaoDesvincularPessoa: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminListarAgendamentos: {
+  gestaoListarAgendamentos: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminSalvarAgendamento: {
+  gestaoSalvarAgendamento: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminLimparAgendamento: {
+  gestaoLimparAgendamento: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminExportarPlanilha: {
+  gestaoExportarPlanilha: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminListarUsuarios: {
+  gestaoListarUsuarios: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminSalvarUsuario: {
+  gestaoSalvarUsuario: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminImportarUsuarios: {
+  gestaoImportarUsuarios: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  adminRemoverUsuario: {
+  gestaoRemoverUsuario: {
     input: { dados: string; userAgent: string };
     output: string;
   };
@@ -186,6 +186,10 @@ export type AppFunctionsSchema = {
     output: string;
   };
   entidadesListar: {
+    input: { dados: string; userAgent: string };
+    output: string;
+  };
+  diagnostico: {
     input: { dados: string; userAgent: string };
     output: string;
   };

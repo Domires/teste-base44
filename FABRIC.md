@@ -11,7 +11,7 @@ ambientes: `server/functions/*.js` roda no servidor local e também dentro das f
 | Site (React) | Vite + `server/index.js` | **Static hosting** do Fabric (`dist/`, gerado por `npm run build:fabric`) |
 | Login | seletor "Usuário de teste" | **Entra ID pelo Fabric**: automático dentro do portal; fora dele, botão "Entrar com o Fabric" |
 | Banco de dados | SQLite (`server/data/app.db`) | **SQL do app** (MSSQL), tabelas geradas de `rayfin/data/*.ts` |
-| Regras (funções) | `POST /api/functions/<nome>` | **Funções do app** (`rayfin/functions`): uma por função do `src/lib/fns.js` (`admin.indicadores` → `adminIndicadores`; sem `_` no nome, que no Fabric dá `WorkloadException/NotFound`) |
+| Regras (funções) | `POST /api/functions/<nome>` | **Funções do app** (`rayfin/functions`): uma por função do `src/lib/fns.js` (`inspecao.dadosSelecao` → `inspecaoDadosSelecao`; o grupo `admin` vira `gestao`: `admin.indicadores` → `gestaoIndicadores`, porque no Fabric funções com nome começando por `admin` falham com `WorkloadException/NotFound`) |
 | Fotos, assinaturas e anexos | pasta `server/data/uploads` (`/uploads/...`) | **Storage do app**, pasta `arquivos` (até 25 MB); no banco fica `fabric://arquivos/<mês>/<uuid>__nome.ext` |
 | E-mail do plano de ação | SMTP (ou arquivo em `outbox`) | **Ainda não envia** (ver "E-mail" abaixo) |
 

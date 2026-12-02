@@ -30,7 +30,7 @@ const extras: Record<string, Regra> = {
 };
 
 // mesmo nome usado no registro das funções (scripts/gerar.mjs) e no navegador (src/api/fabricClient.js)
-const nomeFabric = (nome: string) => nome.replace(/\.(\w)/g, (_, c: string) => c.toUpperCase());
+const nomeFabric = (nome: string) => nome.replace(/^admin\./, "gestao.").replace(/\.(\w)/g, (_, c: string) => c.toUpperCase());
 
 // Admin › Diagnóstico: roda aqui DENTRO algumas regras somente de leitura e devolve o erro real de cada uma
 // (mensagem, status, pilha, detalhes do SQL). Se aqui funcionam mas a chamada direta falha, o problema é a

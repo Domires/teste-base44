@@ -15,10 +15,12 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const FUNCOES = path.resolve(AQUI, "..");
 const RAIZ = path.resolve(FUNCOES, "..", "..");
 
-// mesmo nome usado pelo frontend (src/api/fabricClient.js): "admin.indicadores" -> "adminIndicadores".
-// Só letras e números, em camelCase: no Fabric, funções com "_" no nome davam "WorkloadException/NotFound"
-// na chamada (os nomes com "_" são os das funções internas da plataforma, como rayfin_auth_claims).
-export const nomeFabric = (nome) => nome.replace(/\.(\w)/g, (_, c) => c.toUpperCase());
+// Nome da função no Fabric — o mesmo em src/api/fabricClient.js e src/executar.ts:
+//   "inspecao.dadosSelecao" -> "inspecaoDadosSelecao";  "admin.indicadores" -> "gestaoIndicadores".
+// No Fabric, funções cujo nome começa com "admin" falham na chamada com "WorkloadException/NotFound" (a
+// plataforma nem despacha a chamada; a mesma regra roda normalmente dentro de outra função). Por isso o grupo
+// "admin" vira "gestao" só no nome publicado. Só letras e números, em camelCase.
+export const nomeFabric = (nome) => nome.replace(/^admin\./, "gestao.").replace(/\.(\w)/g, (_, c) => c.toUpperCase());
 
 const fns = readFileSync(path.join(RAIZ, "src", "lib", "fns.js"), "utf8");
 const nomes = [...new Set([...fns.matchAll(/call\("([\w.]+)"\)/g)].map((m) => m[1]))];
@@ -30,6 +32,7 @@ if (!nomes.length) throw new Error("Nenhuma função encontrada em src/lib/fns.j
   for (const n of [...nomes, ...extras]) {
     const f = nomeFabric(n);
     if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(f)) throw new Error(`Nome de função inválido para o Fabric: ${f} (${n})`);
+    if (/^admin/i.test(f)) throw new Error(`Nome de função começando com "admin" falha no Fabric: ${f} (${n})`);
     const k = f.toLowerCase();
     if (vistos.has(k)) throw new Error(`Funções com o mesmo nome no Fabric: ${vistos.get(k)} e ${n} -> ${f}`);
     vistos.set(k, n);
