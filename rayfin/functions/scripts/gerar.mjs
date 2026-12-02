@@ -5,6 +5,7 @@
 //   src/modelos.gerado.ts — modelos HTML padrão dos e-mails (src/emails/*.html) como texto, porque o pacote
 //                           das funções não leva arquivos soltos.
 // Não edite os arquivos gerados: altere src/lib/fns.js / src/emails e rode "npm run build" (ou "npm run gerar").
+import { execSync } from "node:child_process";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,7 +23,7 @@ export const nomeFabric = (nome) => nome.replace(/\.(\w)/g, (_, c) => c.toUpperC
 const fns = readFileSync(path.join(RAIZ, "src", "lib", "fns.js"), "utf8");
 const nomes = [...new Set([...fns.matchAll(/call\("([\w.]+)"\)/g)].map((m) => m[1]))];
 // funções que só existem no Fabric (ver src/executar.ts)
-const extras = ["usuarioAtual", "entidadesListar"];
+const extras = ["usuarioAtual", "entidadesListar", "diagnostico"];
 if (!nomes.length) throw new Error("Nenhuma função encontrada em src/lib/fns.js");
 {
   const vistos = new Map();
@@ -64,5 +65,18 @@ const modelos = Object.fromEntries(
 writeFileSync(
   path.join(FUNCOES, "src", "modelos.gerado.ts"),
   `// ARQUIVO GERADO por scripts/gerar.mjs a partir de src/emails/*.html — não edite.\nexport const MODELOS_EMAIL: Record<string, string> = ${JSON.stringify(modelos, null, 2)};\n`,
+);
+// versão das funções publicadas (aparece em Admin › Diagnóstico, para conferir se o deploy pegou)
+let commit = "sem-git";
+try {
+  commit = execSync("git rev-parse --short HEAD", { cwd: RAIZ, encoding: "utf8" }).trim();
+} catch {
+  /* sem git */
+}
+writeFileSync(
+  path.join(FUNCOES, "src", "versao.gerado.ts"),
+  `// ARQUIVO GERADO por scripts/gerar.mjs — não edite.
+export const VERSAO = ${JSON.stringify(`${commit} · ${new Date().toISOString()}`)};
+`,
 );
 console.log(`[gerar] ${nomes.length + extras.length} funções em src/function_app.ts; ${Object.keys(modelos).length} modelo(s) de e-mail.`);

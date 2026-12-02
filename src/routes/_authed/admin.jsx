@@ -5,6 +5,7 @@ import { Lock, Menu, X } from "lucide-react";
 import { VoltarInicio } from "@/components/AppShell";
 import { Avatar } from "@/components/comum";
 import { Carregando } from "@/components/Estados";
+import { base44 } from "@/api/base44Client";
 import { MENU_ADMIN } from "@/components/menu";
 import { contextoQuery } from "@/lib/fns";
 import { cn } from "@/lib/utils";
@@ -73,7 +74,7 @@ function AdminLayout() {
         </div>
 
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-6 pt-3">
-          {MENU_ADMIN.map((g) => (
+          {MENU_ADMIN.map((g) => ({ ...g, itens: g.itens.filter((i) => !i.soFabric || base44.isFabric) })).map((g) => (
             <div key={g.grupo}>
               <div className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/80">{g.grupo}</div>
               <div className="space-y-px">

@@ -70,6 +70,16 @@ Depois rode o `.sql` gerado no banco do app (editor de consultas do banco SQL do
 Studio), **com o banco vazio**. O script mantém ids e datas e usa a mesma separação em tabelas da camada das funções.
 Fotos antigas (`/uploads/...`) não são copiadas para o Storage: as referências continuam apontando para o servidor antigo.
 
+## Diagnóstico no Fabric
+Em **Admin › Diagnóstico** (só aparece no Fabric), o botão "Rodar diagnóstico" mostra:
+- a versão (commit) do site e das funções publicadas — para conferir se o último `up` pegou;
+- a função `diagnostico`, que roda **dentro** do Fabric as regras do Painel, Inspeções e Usuários e devolve o erro
+  real de cada uma (mensagem, status, pilha, detalhes do SQL);
+- as mesmas funções chamadas direto do navegador, com todos os detalhes do erro devolvido pelo Fabric.
+
+Se as regras funcionam dentro do `diagnostico` mas falham na chamada direta, o problema é a chamada da função pelo
+Fabric (nome, publicação), não a regra. Use "Copiar resultado" para enviar o relatório.
+
 ## Desenvolvimento e testes
 - `npm run test:fabric` roda a bateria `tests/e2e-api.mjs` **contra as funções do Fabric**, sem deploy. As funções
   são empacotadas com esbuild como no deploy e rodam sobre um SQL emulado (SQLite com as tabelas geradas de

@@ -44,6 +44,17 @@ try {
   codigo = await new Promise((r) =>
     spawn(process.execPath, [path.join(PROJ, "tests", "e2e-api.mjs")], { stdio: "inherit", env: { ...process.env, API: "http://localhost:3097" } }).on("exit", r),
   );
+  // função "diagnostico" (Admin › Diagnóstico): responde para o admin, recusa os demais, e as regras testadas passam
+  const diag = async (email) => {
+    const r = await fetch("http://localhost:3097/api/functions/diagnostico", { method: "POST", headers: { "content-type": "application/json", "x-dev-user": email }, body: "{}" });
+    return { status: r.status, corpo: await r.json() };
+  };
+  const dAdmin = await diag("admin@sol.local");
+  const dInsp = await diag("inspetor@sol.local");
+  const okDiag = dAdmin.status === 200 && dAdmin.corpo.data.testes.length === 4 && dAdmin.corpo.data.testes.every((t) => t.ok)
+    && dAdmin.corpo.data.funcoesRegistradas.every((n) => /^[a-zA-Z][a-zA-Z0-9]*$/.test(n)) && dInsp.status === 403;
+  console.log(`${okDiag ? "OK  " : "FALHA"} diagnóstico: ${dAdmin.corpo.data?.testes?.map((t) => `${t.funcaoNoFabric}=${t.ok ? "ok" : "erro"}`).join(" ")} · não-admin ${dInsp.status}`);
+  if (!okDiag) codigo = codigo || 1;
 } catch (e) {
   console.error(e.message);
 } finally {
@@ -55,4 +66,4 @@ try {
   if (codigo !== 0 && !erros.length) console.log(logs.fabric.slice(-3000));
 }
 console.log(`\nAPI pelas funções do Fabric: ${codigo === 0 ? "OK" : "FALHOU"}`);
-process.exit(codigo === 0 ? 0 : 1);
+process.exitCode = codigo === 0 ? 0 : 1; // sem process.exit(): no Windows ele aborta enquanto os processos filhos fecham

@@ -87,6 +87,8 @@ const fileToDataUrl = (file) =>
     r.readAsDataURL(file);
   });
 
+export const VERSAO_SITE = typeof __VERSAO_APP__ === "string" ? __VERSAO_APP__ : "local";
+
 // Endereço exibível de um arquivo enviado (no Fabric o arquivo é baixado do Storage; aqui já é a URL).
 export const urlDoArquivo = (ref) => Promise.resolve(ref);
 

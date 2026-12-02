@@ -2,7 +2,7 @@
 // As demais áreas (Inspeção, Plano de Ação) não têm menu: navegam a partir da tela Início.
 
 import {
-  Award, Briefcase, Mails, Building2, CalendarDays, ClipboardList, Contact, Handshake, KeyRound, Layers, LayoutDashboard, MapPin, Network,
+  Activity, Award, Briefcase, Mails, Building2, CalendarDays, ClipboardList, Contact, Handshake, KeyRound, Layers, LayoutDashboard, MapPin, Network,
   ScrollText, Send, ShieldCheck, Sun, Tags, UserCheck, UserCog, UserSearch, Workflow,
 } from "lucide-react";
 
@@ -51,5 +51,12 @@ export const MENU_ADMIN = [
       { to: "/admin/configurar-emails", label: "Configurar e-mails", icone: Mails }, // modo teste + modelos dos e-mails
     ],
   },
-  { grupo: "Sistema", itens: [{ to: "/admin/logs", label: "Logs do Sistema", icone: ScrollText }] },
+  {
+    grupo: "Sistema",
+    itens: [
+      { to: "/admin/logs", label: "Logs do Sistema", icone: ScrollText },
+      // só no Fabric App: testa as funções e mostra o erro completo de cada uma
+      { to: "/admin/diagnostico", label: "Diagnóstico", icone: Activity, soFabric: true },
+    ],
+  },
 ];
