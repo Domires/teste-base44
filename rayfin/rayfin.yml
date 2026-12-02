@@ -6,6 +6,9 @@ services:
     enabled: true
     fabric:
       enabled: true
+      # permite entrar no app com o login do Entra fora do navegador (rayfin/ferramentas/enviar-carga.mjs, carga
+      # de PRD). Continua exigindo permissão de Executar no item; pode voltar a false depois da carga.
+      externalEntraExchange: true
     password:
       enabled: false
     allowedRedirectUris:
