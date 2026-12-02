@@ -14,14 +14,26 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const FUNCOES = path.resolve(AQUI, "..");
 const RAIZ = path.resolve(FUNCOES, "..", "..");
 
-// mesmo nome usado pelo frontend (src/api/fabricClient.js): "admin.indicadores" -> "admin_indicadores"
-export const nomeFabric = (nome) => nome.replace(/\./g, "_");
+// mesmo nome usado pelo frontend (src/api/fabricClient.js): "admin.indicadores" -> "adminIndicadores".
+// Só letras e números, em camelCase: no Fabric, funções com "_" no nome davam "WorkloadException/NotFound"
+// na chamada (os nomes com "_" são os das funções internas da plataforma, como rayfin_auth_claims).
+export const nomeFabric = (nome) => nome.replace(/\.(\w)/g, (_, c) => c.toUpperCase());
 
 const fns = readFileSync(path.join(RAIZ, "src", "lib", "fns.js"), "utf8");
 const nomes = [...new Set([...fns.matchAll(/call\("([\w.]+)"\)/g)].map((m) => m[1]))];
 // funções que só existem no Fabric (ver src/executar.ts)
 const extras = ["usuarioAtual", "entidadesListar"];
 if (!nomes.length) throw new Error("Nenhuma função encontrada em src/lib/fns.js");
+{
+  const vistos = new Map();
+  for (const n of [...nomes, ...extras]) {
+    const f = nomeFabric(n);
+    if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(f)) throw new Error(`Nome de função inválido para o Fabric: ${f} (${n})`);
+    const k = f.toLowerCase();
+    if (vistos.has(k)) throw new Error(`Funções com o mesmo nome no Fabric: ${vistos.get(k)} e ${n} -> ${f}`);
+    vistos.set(k, n);
+  }
+}
 
 const registro = (nome) => `udf.func(
   "${nomeFabric(nome)}",

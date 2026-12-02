@@ -3,7 +3,7 @@
 // "@/api/base44Client" por este arquivo quando o modo é "fabric".
 //
 //   base44.auth.me()                       -> função usuarioAtual (perfil vindo da tabela de usuários do app)
-//   base44.functions.invoke("a.b", dados)  -> função a_b (rayfin/functions), devolve { data } como o SDK do Base44
+//   base44.functions.invoke("a.b", dados)  -> função aB (rayfin/functions), devolve { data } como o SDK do Base44
 //   base44.entities.X.list(sort, limit)    -> função entidadesListar (telas do Admin; só administradores)
 //   base44.integrations.Core.UploadFile()  -> Storage do app (pasta "arquivos"), devolve { file_url: "fabric://arquivos/..." }
 //
@@ -72,7 +72,9 @@ const logado = (client) => !!client.auth.getSession?.()?.isAuthenticated;
 const precisaEntrar = () => new ApiError(401, "Entre com sua conta do Microsoft Fabric para usar o app.", { precisaEntrar: true });
 
 // ---------- funções ----------
-const nomeFabric = (nome) => nome.replace(/\./g, "_"); // mesmo nome gerado por rayfin/functions/scripts/gerar.mjs
+// mesmo nome gerado por rayfin/functions/scripts/gerar.mjs: "admin.indicadores" -> "adminIndicadores"
+// (sem "_": no Fabric, funções com "_" no nome falham com WorkloadException/NotFound)
+const nomeFabric = (nome) => nome.replace(/\.(\w)/g, (_, c) => c.toUpperCase());
 
 async function chamar(nome, dados) {
   const { client } = await iniciar();

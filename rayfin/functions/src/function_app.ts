@@ -15,241 +15,241 @@ udf.func(
 );
 
 udf.func(
-  "inspecao_dadosSelecao",
+  "inspecaoDadosSelecao",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("inspecao.dadosSelecao", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "inspecao_verificarEmAndamento",
+  "inspecaoVerificarEmAndamento",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("inspecao.verificarEmAndamento", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "inspecao_abrirFormulario",
+  "inspecaoAbrirFormulario",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("inspecao.abrirFormulario", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "inspecao_salvarParcial",
+  "inspecaoSalvarParcial",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("inspecao.salvarParcial", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "inspecao_finalizar",
+  "inspecaoFinalizar",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("inspecao.finalizar", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "inspecao_descartarParcial",
+  "inspecaoDescartarParcial",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("inspecao.descartarParcial", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "inspecao_minhasEmAberto",
+  "inspecaoMinhasEmAberto",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("inspecao.minhasEmAberto", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "plano_listar",
+  "planoListar",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("plano.listar", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "plano_obter",
+  "planoObter",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("plano.obter", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "plano_salvar",
+  "planoSalvar",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("plano.salvar", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_indicadores",
+  "adminIndicadores",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.indicadores", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_listarInspecoes",
+  "adminListarInspecoes",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.listarInspecoes", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_obterInspecao",
+  "adminObterInspecao",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.obterInspecao", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_editarInspecao",
+  "adminEditarInspecao",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.editarInspecao", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_inativarInspecao",
+  "adminInativarInspecao",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.inativarInspecao", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_descartarEmAberto",
+  "adminDescartarEmAberto",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.descartarEmAberto", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_enviarPAInspecao",
+  "adminEnviarPAInspecao",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.enviarPAInspecao", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_areasSemResponsaveis",
+  "adminAreasSemResponsaveis",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.areasSemResponsaveis", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_dispararSol",
+  "adminDispararSol",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.dispararSol", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_dispararGrd",
+  "adminDispararGrd",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.dispararGrd", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_obterConfigEmail",
+  "adminObterConfigEmail",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.obterConfigEmail", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_salvarConfigEmail",
+  "adminSalvarConfigEmail",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.salvarConfigEmail", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_salvarModeloEmail",
+  "adminSalvarModeloEmail",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.salvarModeloEmail", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_salvarCadastro",
+  "adminSalvarCadastro",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.salvarCadastro", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_removerCadastro",
+  "adminRemoverCadastro",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.removerCadastro", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_importarCadastro",
+  "adminImportarCadastro",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.importarCadastro", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_importarVinculos",
+  "adminImportarVinculos",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.importarVinculos", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_dadosVinculos",
+  "adminDadosVinculos",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.dadosVinculos", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_vincularLocal",
+  "adminVincularLocal",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.vincularLocal", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_desvincularLocal",
+  "adminDesvincularLocal",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.desvincularLocal", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_vincularPessoa",
+  "adminVincularPessoa",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.vincularPessoa", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_desvincularPessoa",
+  "adminDesvincularPessoa",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.desvincularPessoa", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_listarAgendamentos",
+  "adminListarAgendamentos",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.listarAgendamentos", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_salvarAgendamento",
+  "adminSalvarAgendamento",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.salvarAgendamento", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_limparAgendamento",
+  "adminLimparAgendamento",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.limparAgendamento", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_exportarPlanilha",
+  "adminExportarPlanilha",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.exportarPlanilha", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_listarUsuarios",
+  "adminListarUsuarios",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.listarUsuarios", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_salvarUsuario",
+  "adminSalvarUsuario",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.salvarUsuario", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_importarUsuarios",
+  "adminImportarUsuarios",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.importarUsuarios", dados, userAgent, ctx),
   [],
 );
 
 udf.func(
-  "admin_removerUsuario",
+  "adminRemoverUsuario",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.removerUsuario", dados, userAgent, ctx),
   [],
 );

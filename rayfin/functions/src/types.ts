@@ -21,163 +21,163 @@ export type AppFunctionsSchema = {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  inspecao_dadosSelecao: {
+  inspecaoDadosSelecao: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  inspecao_verificarEmAndamento: {
+  inspecaoVerificarEmAndamento: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  inspecao_abrirFormulario: {
+  inspecaoAbrirFormulario: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  inspecao_salvarParcial: {
+  inspecaoSalvarParcial: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  inspecao_finalizar: {
+  inspecaoFinalizar: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  inspecao_descartarParcial: {
+  inspecaoDescartarParcial: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  inspecao_minhasEmAberto: {
+  inspecaoMinhasEmAberto: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  plano_listar: {
+  planoListar: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  plano_obter: {
+  planoObter: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  plano_salvar: {
+  planoSalvar: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_indicadores: {
+  adminIndicadores: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_listarInspecoes: {
+  adminListarInspecoes: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_obterInspecao: {
+  adminObterInspecao: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_editarInspecao: {
+  adminEditarInspecao: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_inativarInspecao: {
+  adminInativarInspecao: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_descartarEmAberto: {
+  adminDescartarEmAberto: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_enviarPAInspecao: {
+  adminEnviarPAInspecao: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_areasSemResponsaveis: {
+  adminAreasSemResponsaveis: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_dispararSol: {
+  adminDispararSol: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_dispararGrd: {
+  adminDispararGrd: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_obterConfigEmail: {
+  adminObterConfigEmail: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_salvarConfigEmail: {
+  adminSalvarConfigEmail: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_salvarModeloEmail: {
+  adminSalvarModeloEmail: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_salvarCadastro: {
+  adminSalvarCadastro: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_removerCadastro: {
+  adminRemoverCadastro: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_importarCadastro: {
+  adminImportarCadastro: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_importarVinculos: {
+  adminImportarVinculos: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_dadosVinculos: {
+  adminDadosVinculos: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_vincularLocal: {
+  adminVincularLocal: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_desvincularLocal: {
+  adminDesvincularLocal: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_vincularPessoa: {
+  adminVincularPessoa: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_desvincularPessoa: {
+  adminDesvincularPessoa: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_listarAgendamentos: {
+  adminListarAgendamentos: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_salvarAgendamento: {
+  adminSalvarAgendamento: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_limparAgendamento: {
+  adminLimparAgendamento: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_exportarPlanilha: {
+  adminExportarPlanilha: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_listarUsuarios: {
+  adminListarUsuarios: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_salvarUsuario: {
+  adminSalvarUsuario: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_importarUsuarios: {
+  adminImportarUsuarios: {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  admin_removerUsuario: {
+  adminRemoverUsuario: {
     input: { dados: string; userAgent: string };
     output: string;
   };
