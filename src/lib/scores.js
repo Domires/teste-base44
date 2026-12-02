@@ -134,5 +134,13 @@ export function filtrarItensSgi(itens, nomeArea, normas) {
   const sel = normas.map((n) => n.trim()).filter(Boolean);
   const temNorma = (i) =>
     sel.some((n) => (n === "ISO SGI" ? i.ISO9001 || i.ISO14001 || i.ISO45001 : i[n]));
-  return itens.filter((i) => (!i.Area || i.Area === nomeArea) && (sel.length === 0 || temNorma(i)));
+  // Area da questão: uma ou várias áreas separadas por ";" (como no sistema antigo); vazia ou "Todas" = qualquer área.
+  // Comparação sem diferenciar maiúsculas/acentos ("Excelencia" = "Excelência").
+  const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  const area = norm(nomeArea);
+  const daArea = (i) => {
+    const areas = String(i.Area || "").split(";").map(norm).filter(Boolean);
+    return !areas.length || areas.includes("todas") || areas.includes(area);
+  };
+  return itens.filter((i) => daArea(i) && (sel.length === 0 || temNorma(i)));
 }

@@ -27,7 +27,31 @@ const extras: Record<string, Regra> = {
     const limite = Math.min(Number(dados.limit) || 5000, 5000);
     return ctx.sr[entidade].list(typeof dados.sort === "string" ? dados.sort : undefined, limite);
   },
+  // Carga pontual de cadastros (rayfin/ferramentas/carga-planilha.mjs): grava um lote mantendo ids e datas.
+  // Registros cujo id já existe são pulados — rodar a carga de novo continua de onde parou, sem duplicar.
+  async cargaDados(ctx, dados) {
+    const a = await getAccess(ctx);
+    exigir(a.isAdmin, "Acesso restrito aos administradores.");
+    const entidade = String(dados.entidade || "");
+    if (!ENTIDADES_CARGA.includes(entidade)) throw new HttpError(400, `Entidade não permitida na carga: ${entidade}`);
+    const registros = Array.isArray(dados.registros) ? (dados.registros as Record<string, unknown>[]) : [];
+    if (registros.length > 500) throw new HttpError(400, "Lote grande demais (máximo 500 registros).");
+    if (registros.some((r) => !r || typeof r.id !== "string" || !r.id)) throw new HttpError(400, "Todo registro precisa de id.");
+    const ids = registros.map((r) => String(r.id).toLowerCase());
+    const existentes = new Set(
+      ids.length ? (await ctx.sr[entidade].filter({ id: { $in: ids } })).map((r) => String(r.id).toLowerCase()) : [],
+    );
+    const novos = registros.filter((r) => !existentes.has(String(r.id).toLowerCase()));
+    if (novos.length) await ctx.sr[entidade].importar(novos);
+    return { entidade, inseridos: novos.length, jaExistiam: registros.length - novos.length };
+  },
 };
+
+// cadastros que a carga pode gravar (inspeções, planos, usuários e logs ficam de fora)
+const ENTIDADES_CARGA = [
+  "Unidade", "Area", "Processo", "UnidadeAreaProcesso", "TipoDeInspecao", "Agendamento", "Pilar", "ItemSol", "ItemGrd", "ItemSgi",
+  "Inspetor", "Auditor", "Responsavel", "ResponsavelSgi", "Facilitador", "Gestor", "Lider", "Vinculo",
+];
 
 // mesmo nome usado no registro das funções (scripts/gerar.mjs) e no navegador (src/api/fabricClient.js)
 const nomeFabric = (nome: string) => nome.replace(/^admin\./, "gestao.").replace(/\.(\w)/g, (_, c: string) => c.toUpperCase());

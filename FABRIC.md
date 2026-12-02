@@ -66,9 +66,22 @@ vínculos, tipos de inspeção, usuários) e, se quiser, o histórico:
 node node_modules/typescript/bin/tsc -b rayfin
 node rayfin/ferramentas/gerar-carga-sql.mjs server/data/app.db rayfin/.temp/carga-inicial.sql   # --sem-historico = só cadastros
 ```
-Depois rode o `.sql` gerado no banco do app (editor de consultas do banco SQL do item no Fabric, SSMS ou Azure Data
-Studio), **com o banco vazio**. O script mantém ids e datas e usa a mesma separação em tabelas da camada das funções.
+Depois rode o `.sql` gerado no banco do app (SSMS, Azure Data Studio ou VS Code com a extensão SQL Server, usando a
+cadeia de conexão do banco SQL do item no Fabric — o editor de consultas do portal é só leitura), **com o banco vazio**.
+O script mantém ids e datas e usa a mesma separação em tabelas da camada das funções.
 Fotos antigas (`/uploads/...`) não são copiadas para o Storage: as referências continuam apontando para o servidor antigo.
+
+**Carga de PRD a partir da planilha do sistema antigo** (uma aba por tabela, ex.: `cadastros_dimensoes.xlsx`):
+```bash
+npm run carga:planilha -- cadastros_dimensoes.xlsx
+```
+Converte as tabelas antigas para as entidades do app (tabelas de ligação → `Vinculo`, `TipoDeFormulario` →
+`TipoDeInspecao.Programa`, ids numéricos de itens → uuids fixos, remonta a aba `ItemSgi` quebrada), mostra um resumo
+com os avisos e **envia direto para o app publicado** pela função `cargaDados` (só administradores), em lotes — sem
+conectar no banco. Usa o login do Rayfin CLI e os dados do deploy em `rayfin/.env` (rode na pasta onde fez o
+`rayfin up`; ou passe `--api <url> --chave <chave>`, valores de `npm run rayfin -- up status`). Ids que já existem são
+pulados: se cair no meio, rode de novo. `--sql` só gera `rayfin/.temp/carga-planilha.sql`, sem enviar.
+Faça antes o `rayfin up` da versão atual (função `cargaDados` e `ItemSgi.Procedimento` com 2000 caracteres).
 
 ## Diagnóstico no Fabric
 Em **Admin › Diagnóstico** (só aparece no Fabric), o botão "Rodar diagnóstico" mostra:

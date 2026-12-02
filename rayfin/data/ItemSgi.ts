@@ -10,7 +10,7 @@ export class ItemSgi {
   @int({ optional: true }) Ordem?: number;
   @text({ max: 1000, optional: true }) Area?: string;
   @text({ max: 2000 }) Questao!: string;
-  @text({ max: 1000, optional: true }) Procedimento?: string;
+  @text({ max: 2000, optional: true }) Procedimento?: string; // há procedimento com mais de 1000 caracteres na carga de PRD
   @text({ max: 400, optional: true }) ISO9001?: string;
   @text({ max: 400, optional: true }) ISO14001?: string;
   @text({ max: 400, optional: true }) ISO45001?: string;

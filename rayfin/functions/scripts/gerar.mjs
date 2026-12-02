@@ -25,7 +25,7 @@ export const nomeFabric = (nome) => nome.replace(/^admin\./, "gestao.").replace(
 const fns = readFileSync(path.join(RAIZ, "src", "lib", "fns.js"), "utf8");
 const nomes = [...new Set([...fns.matchAll(/call\("([\w.]+)"\)/g)].map((m) => m[1]))];
 // funções que só existem no Fabric (ver src/executar.ts)
-const extras = ["usuarioAtual", "entidadesListar", "diagnostico"];
+const extras = ["usuarioAtual", "entidadesListar", "diagnostico", "cargaDados"];
 if (!nomes.length) throw new Error("Nenhuma função encontrada em src/lib/fns.js");
 {
   const vistos = new Map();

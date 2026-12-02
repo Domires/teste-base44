@@ -16,6 +16,7 @@
     "seed:reset": "node --env-file-if-exists=.env server/seed.js --reset",
     "test:e2e": "node tests/rodar-e2e.mjs",
     "test:fabric": "node node_modules/typescript/bin/tsc -b rayfin && node tests/fabric/rodar-e2e-fabric.mjs",
+    "carga:planilha": "node node_modules/typescript/bin/tsc -b rayfin && node rayfin/ferramentas/carga-planilha.mjs",
     "rayfin": "node node_modules/@microsoft/rayfin-cli/scripts/main",
     "popular": "node --env-file-if-exists=.env server/popular.js"
   },
