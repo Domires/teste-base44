@@ -911,7 +911,14 @@ await etapa("16 Admin - lista de inspeções, filtros e detalhes", async () => {
   check(await p.$eval("main section[aria-label=Filtros]", (x) => x.innerText.includes("1 ativo")), 'contador de filtros mostra "1 ativo"');
   await clicar("Limpar filtros", "main section[aria-label=Filtros]", "button");
   await sleep(800);
-  check(await p.evaluate(() => [...document.querySelectorAll("main section[aria-label=Filtros] select")].every((x) => x.value === "" || x.value === String(new Date().getFullYear()))), '"Limpar filtros" volta os filtros ao padrão');
+  check(await p.evaluate(() => [...document.querySelectorAll("main section[aria-label=Filtros] select")].every((x) => x.value === "" || x.value === String(new Date().getFullYear()) || x.value === String(new Date().getMonth() + 1))), '"Limpar filtros" volta os filtros ao padrão (mês e ano atuais)');
+  // Mês e Ano obrigatórios nesta tela: começam no mês atual e não têm a opção "Todos"
+  const periodo = await p.evaluate(() => {
+    const sel = (rot) => [...document.querySelectorAll("main section[aria-label=Filtros] label")].find((l) => l.innerText.trim().startsWith(rot))?.querySelector("select");
+    const m = sel("Mês"), a = sel("Ano");
+    return { mes: m?.value, ano: a?.value, todos: [...(m?.options || []), ...(a?.options || [])].some((o) => o.value === "") };
+  });
+  check(periodo.mes === String(new Date().getMonth() + 1) && periodo.ano === String(new Date().getFullYear()) && !periodo.todos, `Mês e Ano obrigatórios, no mês atual: ${JSON.stringify(periodo)}`);
   await filtro("Unidade", U);
   await sleep(500);
   check((await p.$$("main ul > li")).length === 3, "filtro por Unidade mostra as 3 inspeções da unidade de teste");
@@ -939,9 +946,9 @@ await etapa("17 Admin - editar inspeção", async () => {
   await preencher('[role="dialog"]', "campo", { "Resp. Acompanhamento": "Fulano Editado", "Observações": "Observação editada" });
   await clicar("Salvar", '[role="dialog"]');
   check(await esperarToast("atualizada com sucesso"), "inspeção editada");
-  const det = (await api("admin.listarInspecoes", { situacao: "ativas" }, ADMIN)).data.find((x) => x.NomeArea === A && x.TipoDeFormulario === "SOL");
+  const det = (await api("admin.listarInspecoes", { situacao: "ativas", ano: new Date().getFullYear(), mes: new Date().getMonth() + 1 }, ADMIN)).data.find((x) => x.NomeArea === A && x.TipoDeFormulario === "SOL");
   ids.sol = det.InspecaoId;
-  ids.grd = (await api("admin.listarInspecoes", { situacao: "ativas" }, ADMIN)).data.find((x) => x.NomeArea === A && x.TipoDeFormulario === "GRD").InspecaoId;
+  ids.grd = (await api("admin.listarInspecoes", { situacao: "ativas", ano: new Date().getFullYear(), mes: new Date().getMonth() + 1 }, ADMIN)).data.find((x) => x.NomeArea === A && x.TipoDeFormulario === "GRD").InspecaoId;
   check(det.RespAcompanhamento === "Fulano Editado", "alteração gravada no banco");
 });
 
@@ -1157,7 +1164,7 @@ await etapa("22 Admin - inativar inspeção", async () => {
   await sleep(1200);
   const todas = await p.$$eval("main ul > li", (ls) => ls.map((l) => l.innerText));
   check(todas.some((t) => t.includes("Inativa")) && todas.some((t) => !t.includes("Inativa") && !t.includes("Em aberto")), `Situação 'Todas' junta ativas e inativas (${todas.length})`);
-  ids.inativada = (await api("admin.listarInspecoes", { situacao: "inativadas" }, ADMIN)).data[0].InspecaoId;
+  ids.inativada = (await api("admin.listarInspecoes", { situacao: "inativadas", ano: new Date().getFullYear(), mes: new Date().getMonth() + 1 }, ADMIN)).data[0].InspecaoId;
 });
 
 // ---------- Plano de Ação ----------
@@ -1354,7 +1361,7 @@ await etapa("28 Seletor 'Usuário de teste' e desvincular área", async () => {
   check(await esperarToast("Área desvinculada"), "área desvinculada da unidade");
   await sleep(500);
   check(!(await p.evaluate((a) => [...document.querySelectorAll("main li")].some((l) => l.innerText.includes(a)), A)), "área sai da unidade");
-  const insp = (await api("admin.listarInspecoes", { situacao: "ativas" }, ADMIN)).data.filter((x) => x.NomeArea === A);
+  const insp = (await api("admin.listarInspecoes", { situacao: "ativas", ano: new Date().getFullYear(), mes: new Date().getMonth() + 1 }, ADMIN)).data.filter((x) => x.NomeArea === A);
   check(insp.length === 3, "inspeções já realizadas são mantidas");
 });
 

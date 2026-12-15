@@ -6,7 +6,8 @@ import { exigir, getAccess } from "../lib/access.js";
 import { falha } from "../lib/http.js";
 import { registrarAtividade } from "../lib/log.js";
 import { agendamentoNaData, byId, sortPt, uapById, unidadeAreaProcessoView } from "../lib/views.js";
-import { hojeISO } from "../lib/inspecoes.js";
+import { hojeISO, resumoPA } from "../lib/inspecoes.js";
+import { lerCampos } from "../lib/leitura.js";
 import {
   RESPOSTAS, SGI_RESPOSTAS_COM_APONTAMENTO, calcularGrd, calcularSol, filtrarItensSgi, ordenarGrd,
 } from "../../src/lib/scores.js";
@@ -24,8 +25,10 @@ const podeUsar = (a, programa) => (programa === "SGI" ? a.isAuditor || a.isInspe
 const anoAtual = () => Number(hojeISO().slice(0, 4));
 export const anoSgi = (i) => Number(i.Ano) || Number(String(i.Data || "").slice(0, 4)) || null;
 async function sgiDoAno(sr, uapId, norma, ano = anoAtual()) {
-  const regs = await sr.Inspecao.filter({ TipoDeFormulario: "SGI", UnidadeAreaProcessoId: uapId, Inativado: { $ne: true } }, "-updated_date");
-  return regs.find((i) => (i.NormaDisciplina || "") === norma && anoSgi(i) === ano) || null;
+  // lê só as colunas para achar o registro do ano; depois carrega só ele por inteiro (com o checklist)
+  const regs = await lerCampos(sr.Inspecao, { TipoDeFormulario: "SGI", UnidadeAreaProcessoId: uapId, Inativado: { $ne: true } }, ["NormaDisciplina", "Ano", "Data", "updated_date"], "-updated_date");
+  const achado = regs.find((i) => (i.NormaDisciplina || "") === norma && anoSgi(i) === ano);
+  return achado ? sr.Inspecao.get(achado.id) : null;
 }
 const falhaAnoSgi = (i) => falha(`Esta auditoria SGI pertence a ${anoSgi(i)} e não pode mais ser alterada. Para ${anoAtual()}, abra a Unidade, Área e Norma/Disciplina pela tela de seleção.`);
 
@@ -55,7 +58,7 @@ export async function verificarEmAndamento(ctx, data) {
     const doAno = await sgiDoAno(sr, uapId, normas.join(";"));
     return { inspecaoId: doAno?.id || null, tipoInspecao: ag?.Tipo || "", dataAberta: doAno?.Data || null, avaliador: doAno?.Auditor || "", ano: anoAtual() };
   }
-  const abertas = await sr.Inspecao.filter({ TipoDeFormulario: programa, UnidadeAreaProcessoId: uapId, EmAberto: true, Inativado: { $ne: true } }, "-updated_date");
+  const abertas = await lerCampos(sr.Inspecao, { TipoDeFormulario: programa, UnidadeAreaProcessoId: uapId, EmAberto: true, Inativado: { $ne: true } }, ["Data", "Avaliador", "Auditor", "updated_date"], "-updated_date", 1);
   const aberta = abertas[0];
   return { inspecaoId: aberta?.id || null, tipoInspecao: ag?.Tipo || "", dataAberta: aberta?.Data || null, avaliador: aberta?.Avaliador || aberta?.Auditor || "" };
 }
@@ -212,6 +215,7 @@ export async function salvarParcial(ctx, data) {
   // SGI salvo já é o registro válido do ano (sem etapa de finalização): entra nas listas e no resultado.
   if (d.programa === "SGI") Object.assign(reg, { EmAberto: false, DataFinalizacao: new Date().toISOString(), AssinaturaUrl: "" });
   else reg.EmAberto = true;
+  Object.assign(reg, resumoPA(reg, existente ? await sr.PlanoDeAcao.filter({ InspecaoId: existente.id }) : []));
   try {
     const salvo = existente ? await sr.Inspecao.update(existente.id, reg) : await sr.Inspecao.create(reg);
     registrarAtividade(ctx, { aplicacao: APP, acao: "Salvar inspeção parcial", funcao: "inspecao.salvarParcial", modelo: { id: salvo.id, ...d.cabecalho, programa: d.programa } });
@@ -253,6 +257,7 @@ export async function finalizar(ctx, data) {
   if (d.programa === "SOL") Object.assign(reg, calcularSol(reg.Checklist));
   if (d.programa === "GRD") Object.assign(reg, calcularGrd(reg.Checklist));
   Object.assign(reg, { EmAberto: false, AssinaturaUrl: d.assinaturaUrl || "", DataFinalizacao: new Date().toISOString(), InspetorEmail: existente?.InspetorEmail || a.email });
+  Object.assign(reg, resumoPA(reg, existente ? await sr.PlanoDeAcao.filter({ InspecaoId: existente.id }) : []));
   try {
     const salvo = existente ? await sr.Inspecao.update(existente.id, reg) : await sr.Inspecao.create(reg);
     registrarAtividade(ctx, {
@@ -293,7 +298,8 @@ export async function minhasEmAberto(ctx) {
   exigir(a.isInspetor || a.isAuditor, "Seu e-mail não está cadastrado como inspetor ou auditor. Procure o administrador.");
   const [abertas, sgi] = await Promise.all([
     ctx.sr.Inspecao.filter({ InspetorEmail: a.email, EmAberto: true, Inativado: { $ne: true } }, "-updated_date", 30),
-    ctx.sr.Inspecao.filter({ InspetorEmail: a.email, TipoDeFormulario: "SGI", Inativado: { $ne: true } }, "-updated_date", 60),
+    // só as SGI do ano atual (as de anos anteriores são histórico e não aparecem aqui)
+    ctx.sr.Inspecao.filter({ InspetorEmail: a.email, TipoDeFormulario: "SGI", Inativado: { $ne: true }, $or: [{ Ano: anoAtual() }, { Data: { $gte: `${anoAtual()}-01-01` } }] }, "-updated_date", 60),
   ]);
   // SGI do ano atual (editáveis); SGI de anos anteriores ficam só como histórico
   const ids = new Set();

@@ -14,7 +14,11 @@ export const Route = createFileRoute("/_authed/admin/diagnostico")({
   component: Diagnostico,
 });
 
-const DIRETAS = ["contexto", "admin.indicadores", "admin.listarUsuarios", "admin.listarInspecoes"];
+// [função, dados]: a listagem de inspeções exige mês e ano (usa o mês atual)
+const DIRETAS = [
+  ["contexto"], ["admin.indicadores"], ["admin.listarUsuarios"],
+  ["admin.listarInspecoes", { ano: new Date().getFullYear(), mes: new Date().getMonth() + 1 }],
+];
 
 async function testar(nome, dados) {
   const inicio = Date.now();
@@ -35,8 +39,8 @@ function Diagnostico() {
     try {
       const interno = await testar("diagnostico");
       const diretas = [];
-      for (const n of DIRETAS) {
-        const r = await testar(n);
+      for (const [n, dados] of DIRETAS) {
+        const r = await testar(n, dados);
         // a resposta completa não interessa aqui, só se veio
         if (r.ok) r.resposta = `ok (${JSON.stringify(r.resposta ?? null).length} bytes)`;
         diretas.push(r);

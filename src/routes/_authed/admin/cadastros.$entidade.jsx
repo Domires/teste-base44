@@ -60,7 +60,7 @@ function Cadastro() {
       await adminFns.salvarCadastro({ entidade, id: editando?.id || null, dados });
       toast.success(`${editando ? "Atualizado" : "Inserido"} com sucesso!`);
       setEditando(undefined);
-      qc.invalidateQueries({ queryKey: ["cad"] });
+      qc.invalidateQueries({ queryKey: ["cad"] }); qc.invalidateQueries({ queryKey: ["inspecao", "selecao"] });
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -85,7 +85,7 @@ function Cadastro() {
     try {
       await adminFns.removerCadastro({ entidade, id: removendo.id });
       toast.success("Removido com sucesso!");
-      qc.invalidateQueries({ queryKey: ["cad"] });
+      qc.invalidateQueries({ queryKey: ["cad"] }); qc.invalidateQueries({ queryKey: ["inspecao", "selecao"] });
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -116,7 +116,7 @@ function Cadastro() {
         interpretar={(planilha) => interpretarPlanilha(cfg, planilha, q.data || [], fontes.data)}
         enviar={async (itens) => {
           const r = await adminFns.importarCadastro({ entidade, linhas: itens.map((i) => ({ linha: i.linha, id: i.id, dados: i.dados })) });
-          qc.invalidateQueries({ queryKey: ["cad"] });
+          qc.invalidateQueries({ queryKey: ["cad"] }); qc.invalidateQueries({ queryKey: ["inspecao", "selecao"] });
           return { mensagens: [`${r.criados} registro(s) criado(s).`, `${r.atualizados} registro(s) atualizado(s).`], erros: r.erros };
         }}
       />

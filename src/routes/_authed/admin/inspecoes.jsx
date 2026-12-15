@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Etiqueta, MarcaPrograma, SeloPrazo, BadgePrograma, Campo, Confirmar, ContadoresPA, NativeSelect, PageHeader, Valor } from "@/components/comum";
 import { Carregando, Erro, Overlay, Vazio } from "@/components/Estados";
-import FiltrosInspecoes, { FILTRO_INICIAL, aplicarFiltrosLocais, filtrosServidor } from "@/components/FiltrosInspecoes";
+import FiltrosInspecoes, { aplicarFiltrosLocais, filtroMesAtual, filtrosServidor } from "@/components/FiltrosInspecoes";
 import { adminFns, inspecaoFns } from "@/lib/fns";
 import { useConfigEmail } from "@/components/AvisoModoTeste";
 import { baixarCsv, errMsg, fmtData, fmtPct } from "@/lib/format";
@@ -26,7 +26,9 @@ function Inspecoes() {
   const setSituacao = (v) => navigate({ search: { situacao: v }, replace: true });
   const qc = useQueryClient();
   const cfgEmail = useConfigEmail().data;
-  const [f, setF] = useState(FILTRO_INICIAL);
+  // sempre um mês só: a busca lê no banco apenas as inspeções do mês/ano escolhidos
+  const [inicial] = useState(filtroMesAtual);
+  const [f, setF] = useState(inicial);
   const params = { situacao, ...filtrosServidor(f) };
   const q = useQuery({ queryKey: ["admin", "inspecoes", params], queryFn: () => adminFns.listarInspecoes(params) });
   const lista = aplicarFiltrosLocais(q.data || [], f);
@@ -74,7 +76,7 @@ function Inspecoes() {
           </>
         )}
       />
-      <FiltrosInspecoes f={f} setF={setF} lista={q.data || []} mostrarPrograma mostrarPrazo={situacao === "ativas"} mostrarStatusPA={situacao !== "emAberto"} situacao={situacao} setSituacao={setSituacao} />
+      <FiltrosInspecoes f={f} setF={setF} lista={q.data || []} mostrarPrograma mostrarPrazo={situacao === "ativas"} mostrarStatusPA={situacao !== "emAberto"} situacao={situacao} setSituacao={setSituacao} inicial={inicial} periodoObrigatorio />
       {q.isLoading ? <Carregando /> : q.error ? <Erro erro={q.error} onRetry={q.refetch} /> : !lista.length ? <Vazio /> : (
         <ul className="superficie divide-y overflow-hidden">
           {lista.map((i) => (

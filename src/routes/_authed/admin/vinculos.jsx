@@ -49,7 +49,7 @@ function Vinculos() {
       await fn();
       toast.success(msg);
       setDlg(null);
-      await qc.invalidateQueries({ queryKey: ["admin", "vinculos"] });
+      await qc.invalidateQueries({ queryKey: ["admin", "vinculos"] }); qc.invalidateQueries({ queryKey: ["inspecao", "selecao"] });
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -83,7 +83,7 @@ function Vinculos() {
         interpretar={(planilha) => interpretarVinculos(planilha, d)}
         enviar={async (itens) => {
           const r = await adminFns.importarVinculos({ linhas: itens.map((i) => ({ linha: i.linha, ...i.dados })) });
-          qc.invalidateQueries({ queryKey: ["admin", "vinculos"] });
+          qc.invalidateQueries({ queryKey: ["admin", "vinculos"] }); qc.invalidateQueries({ queryKey: ["inspecao", "selecao"] });
           return {
             mensagens: [`${r.locaisCriados} área(s) vinculada(s) a unidades.`, `${r.vinculosCriados} pessoa(s) vinculada(s).`, r.processosAjustados ? `${r.processosAjustados} processo(s) ajustado(s).` : "", r.jaExistiam ? `${r.jaExistiam} vínculo(s) já existiam.` : ""].filter(Boolean),
             erros: r.erros,

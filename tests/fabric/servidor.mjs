@@ -21,7 +21,7 @@ mkdirSync(pasta, { recursive: true });
 const saida = path.join(pasta, "funcoes-fabric.mjs");
 await build({
   stdin: {
-    contents: `export { executar, configurarEnvioEmail } from "./rayfin/functions/src/executar.ts";\nexport { criarEntidades } from "./rayfin/functions/src/sqlEntidades.ts";`,
+    contents: `export { executar, configurarEnvioEmail, limparCachePerfis } from "./rayfin/functions/src/executar.ts";\nexport { criarEntidades } from "./rayfin/functions/src/sqlEntidades.ts";`,
     resolveDir: RAIZ,
     loader: "ts",
   },
@@ -33,7 +33,7 @@ await build({
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   logLevel: "error",
 });
-const { executar, configurarEnvioEmail, criarEntidades } = await import(pathToFileURL(saida).href);
+const { executar, configurarEnvioEmail, limparCachePerfis, criarEntidades } = await import(pathToFileURL(saida).href);
 
 // e-mail: o Fabric ainda não envia (stub "nao-configurado"); no teste usamos o envio SMTP local para conferir o resto do fluxo
 const { sendEmail } = await import(pathToFileURL(path.join(RAIZ, "server", "lib", "email.js")).href);
@@ -110,6 +110,7 @@ app.all(["/api/entities/:e", "/api/entities/:e/:id"], async (req, res) => {
   const me = await chamar(req, "usuarioAtual", {});
   if (me.data?.role !== "admin") return res.status(403).json({ message: "No Fabric o navegador não grava direto nas entidades (só pelas funções)." });
   try {
+    limparCachePerfis(); // gravação direta (só neste servidor de teste) não passa pelas funções: descarta perfis guardados
     const e = sr[req.params.e];
     if (req.method === "POST") return res.json(Array.isArray(req.body) ? await e.bulkCreate(req.body) : await e.create(req.body || {}));
     if (req.method === "PUT") return res.json(await e.update(req.params.id, req.body || {}));

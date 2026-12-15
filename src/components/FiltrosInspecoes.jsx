@@ -20,7 +20,8 @@ const STATUS_PA = [
 
 // situacao/setSituacao: filtro opcional (Admin) — Ativas, Em aberto, Inativas ou Todas
 // inicial: valores de "Limpar filtros" (cada tela pode ter o seu padrão)
-export default function FiltrosInspecoes({ f, setF, lista = [], mostrarPrograma, mostrarPrazo, mostrarStatusPA = true, situacao, setSituacao, inicial = FILTRO_INICIAL }) {
+// periodoObrigatorio: Mês e Ano sem a opção "Todos" — a tela sempre busca um mês só (menos leitura no banco)
+export default function FiltrosInspecoes({ f, setF, lista = [], mostrarPrograma, mostrarPrazo, mostrarStatusPA = true, situacao, setSituacao, inicial = FILTRO_INICIAL, periodoObrigatorio = false }) {
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
   const unidades = [...new Set(lista.map((i) => i.NomeUnidade))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const areas = [...new Set(lista.filter((i) => !f.unidade || i.NomeUnidade === f.unidade).map((i) => i.NomeArea))].sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -65,8 +66,8 @@ export default function FiltrosInspecoes({ f, setF, lista = [], mostrarPrograma,
       <div className="grid grid-cols-2 gap-x-3 gap-y-3.5 px-4 py-4 sm:grid-cols-3 xl:grid-cols-6">
         <Item rotulo="Unidade"><NativeSelect value={f.unidade} onChange={(v) => setF((s) => ({ ...s, unidade: v, area: "" }))} options={unidades} placeholder="Todas" /></Item>
         <Item rotulo="Área"><NativeSelect value={f.area} onChange={set("area")} options={areas} placeholder="Todas" /></Item>
-        <Item rotulo="Mês"><NativeSelect value={f.mes} onChange={set("mes")} options={MESES.map((m, i) => ({ value: String(i + 1), label: m }))} placeholder="Todos" /></Item>
-        <Item rotulo="Ano"><NativeSelect value={f.ano} onChange={set("ano")} options={anosDisponiveis(anoAtual).map(String)} placeholder="Todos" /></Item>
+        <Item rotulo="Mês"><NativeSelect value={f.mes} onChange={set("mes")} options={MESES.map((m, i) => ({ value: String(i + 1), label: m }))} placeholder="Todos" allowEmpty={!periodoObrigatorio} /></Item>
+        <Item rotulo="Ano"><NativeSelect value={f.ano} onChange={set("ano")} options={anosDisponiveis(anoAtual).map(String)} placeholder="Todos" allowEmpty={!periodoObrigatorio} /></Item>
         {mostrarPrograma && <Item rotulo="Programa"><NativeSelect value={f.programa} onChange={set("programa")} options={["SOL", "GRD", "SGI"]} placeholder="Todos" /></Item>}
         {mostrarPrazo && (
           <Item rotulo="Prazo do Plano de Ação">
@@ -109,6 +110,8 @@ const Item = ({ rotulo, children }) => (
 );
 
 export const FILTRO_INICIAL = { unidade: "", area: "", mes: "", ano: String(new Date().getFullYear()), programa: "", prazo: "", naoIniciado: true, emAndamento: true, finalizado: true };
+// Admin › Inspeções: começa no mês e ano atuais (mês e ano são obrigatórios nessa tela)
+export const filtroMesAtual = () => ({ ...FILTRO_INICIAL, mes: String(new Date().getMonth() + 1), ano: String(new Date().getFullYear()) });
 
 export const aplicarFiltrosLocais = (lista, f) =>
   lista.filter(

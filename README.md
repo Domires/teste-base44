@@ -90,4 +90,4 @@ Compress-Archive -Path sol-grd-sgi\* -DestinationPath sol-grd-sgi.zip -Force
 - Equipe entrevistada (SGI): e-mails digitados, em vez da busca no Office 365.
 - Descritivo do plano de ação em texto simples (o Power Apps usava editor rico; textos antigos em HTML são exibidos sem as tags).
 - Cadastros (locais, áreas, processos, pessoas, tipos, itens) Vínculos e Usuários e acessos têm **Exportar Excel** e **Importar Excel** (modelo com aba de instruções, prévia linha a linha antes de gravar; a importação inclui/atualiza, nunca remove).
-- Filtros de listagem: padrão = ano atual, todos os meses (no original, o mês atual).
+- Filtros de listagem: Admin › Inspeções começa no mês e ano atuais, com mês e ano obrigatórios (como no original: um mês por vez, para ler pouco do banco); a lista do Plano de Ação segue com todos os meses por padrão.

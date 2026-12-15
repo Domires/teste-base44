@@ -74,6 +74,8 @@ export const finalizar = createServerFn({ method: "POST" })
 
 O cliente local aceita `filter(query, "-campo", limite)` e operadores `$in`, `$ne`, `$gte`, `$lte`, `$or`, `$exists`. Se algum operador não existir no SDK, filtre em memória (os volumes são pequenos: ~260 usuários, centenas de inspeções/ano).
 
+As listagens usam `server/lib/leitura.js` (`lerCampos`, `contar`, `agrupar`, `atualizarColunas`): no Fabric viram SQL econômico; onde a entidade não tem esses métodos (banco local, SDK do Base44) o helper faz o mesmo em memória — copie o arquivo junto com as regras. O resumo do Plano de Ação fica gravado na Inspecao (`QtdNaoConformes`, `PANaoIniciados`, `PAEmAndamento`, `PAFinalizados`, `PAPendente`; ver `server/lib/inspecoes.js`). Admin › Inspeções exige mês e ano (`admin.listarInspecoes`).
+
 ## Regras de negócio (resumo — detalhes nos comentários do código)
 
 - **SOL** (inspeção): respostas Sim / Não / N/A. Item "Não" exige foto de evidência. Sem salvamento parcial. Scores calculados em `calcularSol` — **fiel ao app original**: Score Empresa conta categorias `E` e `S`; Score Total = Empresa + Colaborador. Status: RUIM < 60 ≤ REGULAR < 70 ≤ BOM < 80 ≤ ÓTIMO < 90 ≤ EXCELENTE. Assinatura obrigatória.

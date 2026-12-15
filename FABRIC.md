@@ -25,7 +25,12 @@ ambientes: `server/functions/*.js` roda no servidor local e também dentro das f
   (admin/inspetor/auditor/preenchedor) como no servidor local. As regras de leitura em `rayfin/data` limitam a leitura
   direta (ex.: cada inspetor só lê as próprias inspeções).
 - As funções acessam o banco com `ctx.sql` (identidade do app). A camada `rayfin/functions/src/sqlEntidades.ts`
-  oferece às regras a mesma interface do banco local (`list/filter/get/create/update/delete`).
+  oferece às regras a mesma interface do banco local (`list/filter/get/create/update/delete`), mais leituras econômicas
+  (`filtrarCampos`, `contar`, `agrupar`, `atualizarColunas`) que as regras usam por `server/lib/leitura.js`
+  (no banco local e no Base44 o mesmo resultado sai em memória).
+- A inspeção guarda o **resumo do Plano de Ação** (`QtdNaoConformes`, `PANaoIniciados`, `PAEmAndamento`,
+  `PAFinalizados`, `PAPendente`), atualizado ao salvar a inspeção e ao salvar um plano. As listagens e os indicadores
+  leem só esse resumo, sem o checklist e sem os planos. Ver "Consumo de capacidade (CU)".
 
 ### Perfis e administradores
 - O perfil (admin/usuário) vem da tabela `Usuarios`, gerenciada em **Admin › Usuários**, como no local.
@@ -40,6 +45,26 @@ Sem app registration no Entra ID não há envio pelo Microsoft Graph. Por enquan
 restante do fluxo (modelos, destinatários, log) funciona.
 Solução prevista: um fluxo do **Power Automate** com gatilho HTTP. Basta trocar `enviarEmail` em
 `rayfin/functions/src/contexto.ts`, mantendo o retorno `{ sent, motivo }` e enviando um destinatário por chamada.
+
+## Consumo de capacidade (CU)
+O banco do app consome CU pelo que lê. As telas foram ajustadas para ler só o necessário, sem mudar o que mostram:
+
+| Onde | Como lê |
+| --- | --- |
+| Admin › Inspeções | **Mês e ano obrigatórios** (começa no mês atual, sem a opção "Todos"): o banco lê só as inspeções do mês, só as colunas da lista, com o resumo do PA gravado na inspeção. A planilha SOL/GRD exporta o mês/ano filtrado |
+| Admin › Início (indicadores) | `COUNT`/`SUM ... GROUP BY` no próprio banco, sobre o resumo do PA; cadastros só contados |
+| Plano de Ação › lista | Só as inspeções dos locais do usuário (e do período, se escolhido), sem checklist e sem planos |
+| Plano de Ação › abrir, Disparos, Planilha | Só os planos da inspeção; só as inspeções do mês/janela do disparo |
+| Perfil (toda chamada) | Guardado por 60 s na instância da função (`contexto.ts`); descartado na hora quando essa instância grava em Usuarios, Inspetor, Auditor ou Vinculo. **Outra instância pode levar até 60 s para ver uma mudança de perfil** |
+| Navegador | Cadastros (tela de seleção, cadastros do Admin) ficam 10 min em cache, e quem grava um cadastro atualiza na hora. Fotos e anexos são baixados do Storage **uma vez só**: ficam no Cache API do navegador (`src/api/cacheArquivos.js`, até 200 MB), inclusive o arquivo que o próprio usuário acabou de enviar. Sair do app apaga esse cache |
+
+**Inspeções gravadas antes do resumo** (deploy anterior a estes campos): o resumo é calculado e gravado na primeira vez
+que cada uma aparece numa lista. A primeira abertura de Admin › Início depois do deploy grava o resumo de todas (custa
+uma vez o que a tela custava antes; o que passar de 60 s é contado em memória e gravado na abertura seguinte).
+
+Para comparar versões do código sem deploy: `npm run medir:fabric` (volume sintético de 3 anos, mostra consultas,
+linhas e KB lidos por tela; `-- --anos 1`, `-- --sem-resumo` para simular dados antigos). Os números servem para
+comparar, não são o CU exato. O consumo real aparece no app **Fabric Capacity Metrics**.
 
 ## Pré-requisitos
 - Node.js 20+ (testado com 24), `npm install` na raiz e em `rayfin/functions`.
@@ -99,6 +124,7 @@ Fabric (nome, publicação), não a regra. Use "Copiar resultado" para enviar o 
   `rayfin/data`). Não substitui um teste no Fabric de verdade (T-SQL real, limites do serviço, login), mas pega
   diferenças de regra e de mapeamento das tabelas.
 - `npm run test:e2e` continua testando o ambiente local (API e interface).
+- `npm run medir:fabric` mede o que cada tela lê do banco (ver "Consumo de capacidade").
 - `npm run dev:fabric` abre o site em modo Fabric apontando para um app já publicado. Precisa de `VITE_RAYFIN_API_URL`,
   `VITE_RAYFIN_PUBLISHABLE_KEY` e `VITE_FABRIC_*` num `.env.local`, e de `http://localhost:5173` em `allowedRedirectUris`.
 - Ao criar uma função nova em `server/functions` e `src/lib/fns.js`, rode `npm --prefix rayfin/functions run build`

@@ -6,7 +6,10 @@ import { z } from "zod";
 import { exigir, getAccess } from "../lib/access.js";
 import { marcarTeste } from "../lib/emailUtil.js";
 import { falha } from "../lib/http.js";
-import { carregarBase, filtrarResumo, hojeISO, inspecaoCompleta, resumirInspecao, PROGRAMAS_COM_PA } from "../lib/inspecoes.js";
+import {
+  CAMPOS_LISTA, NAO_GRAVADO, agendamentoDaInspecao, carregarAgenda, filtrarResumo, garantirResumos, hojeISO, inspecaoCompleta, resumirInspecao, PROGRAMAS_COM_PA,
+} from "../lib/inspecoes.js";
+import { agrupar, contar, lerCampos, periodo } from "../lib/leitura.js";
 import { registrarAtividade } from "../lib/log.js";
 import { PAPEIS, areasSemResponsaveis as semResp, byId, sortPt, uapById, unidadeAreaProcessoView } from "../lib/views.js";
 import { itensNaoConformes, pilaresDaPlanilha } from "../../src/lib/scores.js";
@@ -26,42 +29,69 @@ async function admin(ctx) {
 }
 
 // ---------- Home (Indicadores_vw) ----------
+// Contagens feitas no próprio banco (agrupar/contar), sobre o resumo gravado em cada inspeção: não lê checklist,
+// planos nem cadastros inteiros. Só as inspeções gravadas antes do resumo são lidas por inteiro (uma vez: o resumo
+// é gravado nelas — garantirResumos).
 export async function indicadores(ctx) {
   await admin(ctx);
   const { sr } = ctx;
-  const [insps, inspetores, itensSol, itensGrd, itensSgi, unidades] = await Promise.all([
-    sr.Inspecao.filter({ EmAberto: { $ne: true }, Inativado: { $ne: true } }), sr.Inspetor.list(), sr.ItemSol.list(), sr.ItemGrd.list(), sr.ItemSgi.list(), sr.Unidade.list(),
+  const validas = { EmAberto: { $ne: true }, Inativado: { $ne: true } };
+  const PA = ["PANaoIniciados", "PAEmAndamento", "PAFinalizados"];
+  // inspeções ainda sem resumo (gravadas antes do deploy destes campos): calcula e grava o resumo de todas;
+  // se o prazo acabar, as que não foram gravadas entram na conta em memória (e são gravadas na próxima abertura)
+  const semResumo = await lerCampos(sr.Inspecao, { ...validas, QtdNaoConformes: { $exists: false } }, ["TipoDeFormulario", "Data"]);
+  const extras = (await garantirResumos(sr, semResumo)).filter((i) => i[NAO_GRAVADO]);
+
+  const [porProg, pendentes, agenda, totInspetores, totSol, totGrd, totSgi, totUnidades] = await Promise.all([
+    agrupar(sr.Inspecao, { ...validas, QtdNaoConformes: { $exists: true } }, ["TipoDeFormulario"], PA),
+    agrupar(sr.Inspecao, { ...validas, QtdNaoConformes: { $exists: true }, PAPendente: true }, ["TipoDeFormulario", "Data"]),
+    carregarAgenda(sr),
+    contar(sr.Inspetor), contar(sr.ItemSol), contar(sr.ItemGrd), contar(sr.ItemSgi), contar(sr.Unidade),
   ]);
-  const base = await carregarBase(sr);
-  const res = insps.map((i) => resumirInspecao(i, base));
-  const soma = (k, f = () => true) => res.filter(f).reduce((s, r) => s + r[k], 0);
-  const porPrograma = ["SOL", "GRD", "SGI"].map((p) => ({
-    programa: p,
-    temPlanoDeAcao: PROGRAMAS_COM_PA.includes(p),
-    inspecoes: res.filter((r) => r.TipoDeFormulario === p).length,
-    naoIniciados: soma("ItensPANaoIniciados", (r) => r.TipoDeFormulario === p),
-    emAndamento: soma("PlanoDeAcaoEmAndamento", (r) => r.TipoDeFormulario === p),
-    finalizados: soma("PlanoDeAcaoFinalizado", (r) => r.TipoDeFormulario === p),
-    emAtraso: res.filter((r) => r.TipoDeFormulario === p && r.EmAtraso).length,
-  }));
+  const grupos = [...porProg, ...extras.map((i) => ({ TipoDeFormulario: i.TipoDeFormulario, total: 1, ...Object.fromEntries(PA.map((k) => [k, i[k] || 0])) }))];
+  const atrasos = [...pendentes, ...extras.filter((i) => i.PAPendente).map((i) => ({ TipoDeFormulario: i.TipoDeFormulario, Data: i.Data, total: 1 }))];
+  const hoje = hojeISO();
+  const soma = (k, p) => grupos.filter((g) => !p || g.TipoDeFormulario === p).reduce((s, g) => s + (Number(g[k]) || 0), 0);
+  // em atraso: com plano pendente e o prazo de preenchimento (agendamento da data da inspeção) já vencido
+  const emAtraso = (p) => atrasos
+    .filter((g) => g.TipoDeFormulario === p && PROGRAMAS_COM_PA.includes(p))
+    .filter((g) => {
+      const fim = agendamentoDaInspecao({ TipoDeFormulario: p, Data: g.Data }, agenda)?.PaDtFinal;
+      return fim && hoje > fim;
+    })
+    .reduce((s, g) => s + g.total, 0);
+  const porPrograma = ["SOL", "GRD", "SGI"].map((p) => {
+    const temPA = PROGRAMAS_COM_PA.includes(p);
+    return {
+      programa: p,
+      temPlanoDeAcao: temPA,
+      inspecoes: soma("total", p),
+      naoIniciados: temPA ? soma("PANaoIniciados", p) : 0,
+      emAndamento: temPA ? soma("PAEmAndamento", p) : 0,
+      finalizados: temPA ? soma("PAFinalizados", p) : 0,
+      emAtraso: emAtraso(p),
+    };
+  });
+  const totalPA = (k) => porPrograma.reduce((s, x) => s + x[k], 0);
   return {
-    TotalInspecao: res.length,
-    TotalInspetor: inspetores.length,
-    TotalItem: itensSol.length + itensGrd.length + itensSgi.length,
-    TotalUnidade: unidades.length,
-    PlanoDeAcaoEmAndamento: soma("PlanoDeAcaoEmAndamento"),
-    PlanoDeAcaoFinalizado: soma("PlanoDeAcaoFinalizado"),
-    TotalItensNaoIniciados: soma("ItensPANaoIniciados"),
+    TotalInspecao: soma("total"),
+    TotalInspetor: totInspetores,
+    TotalItem: totSol + totGrd + totSgi,
+    TotalUnidade: totUnidades,
+    PlanoDeAcaoEmAndamento: totalPA("emAndamento"),
+    PlanoDeAcaoFinalizado: totalPA("finalizados"),
+    TotalItensNaoIniciados: totalPA("naoIniciados"),
     porPrograma,
   };
 }
 
 // ---------- Inspeções ----------
+// Mês e ano obrigatórios: a tela sempre lista um mês só, e o banco lê só as inspeções desse mês.
 const filtros = z.object({
   situacao: z.enum(["ativas", "inativadas", "emAberto", "todas"]).default("ativas"),
   programa: Programa.optional().nullable(),
-  ano: z.coerce.number().int().optional().nullable(),
-  mes: z.coerce.number().int().min(1).max(12).optional().nullable(),
+  ano: z.coerce.number({ invalid_type_error: "Informe o mês e o ano." }).int().min(2000, "Informe o mês e o ano."),
+  mes: z.coerce.number({ invalid_type_error: "Informe o mês e o ano." }).int().min(1, "Informe o mês e o ano.").max(12),
   naoIniciado: z.boolean().default(true), emAndamento: z.boolean().default(true), finalizado: z.boolean().default(true),
 });
 
@@ -75,9 +105,11 @@ export async function listarInspecoes(ctx, data) {
     ativas: { EmAberto: { $ne: true }, Inativado: { $ne: true } },
     todas: {},
   }[f.situacao];
-  const [insps, base] = await Promise.all([sr.Inspecao.filter(q), carregarBase(sr)]);
+  const consulta = { ...q, Data: periodo(f.ano, f.mes), ...(f.programa ? { TipoDeFormulario: f.programa } : {}) };
+  const [lidas, agenda] = await Promise.all([lerCampos(sr.Inspecao, consulta, CAMPOS_LISTA), carregarAgenda(sr)]);
+  const insps = await garantirResumos(sr, lidas);
   const hoje = hojeISO();
-  return filtrarResumo(insps.map((i) => resumirInspecao(i, base, hoje)), f);
+  return filtrarResumo(insps.map((i) => resumirInspecao(i, agenda, hoje)), f);
 }
 
 export async function obterInspecao(ctx, data) {
@@ -322,7 +354,8 @@ export async function dispararSol(ctx, data) {
     if (pend.length) return { pendencias: pend };
   }
   const prefixo = `${d.ano}-${String(d.mes).padStart(2, "0")}`;
-  const insps = (await sr.Inspecao.filter({ TipoDeFormulario: "SOL", EmAberto: { $ne: true }, Inativado: { $ne: true } }))
+  const consulta = { TipoDeFormulario: "SOL", EmAberto: { $ne: true }, Inativado: { $ne: true }, Data: periodo(d.ano, d.mes), ...(d.unidade ? { Unidade: d.unidade } : {}) };
+  const insps = (await sr.Inspecao.filter(consulta))
     .filter((i) => String(i.Data).startsWith(prefixo) && (!d.unidade || i.Unidade === d.unidade));
   const resultados = [];
   const cfg = await configParaEnvio(ctx);
@@ -341,7 +374,7 @@ export async function dispararGrd(ctx, data) {
   }
   const [ag] = await sr.Agendamento.filter({ TipoDeInspecaoId: d.tipoDeInspecaoId, Ano: d.ano });
   if (!ag) falha("Não há agendamento para o tipo e ano selecionados.");
-  const insps = (await sr.Inspecao.filter({ TipoDeFormulario: "GRD", EmAberto: { $ne: true }, Inativado: { $ne: true } }))
+  const insps = (await sr.Inspecao.filter({ TipoDeFormulario: "GRD", EmAberto: { $ne: true }, Inativado: { $ne: true }, Data: { $gte: ag.InspecaoDtInicial, $lte: ag.InspecaoDtFinal } }))
     .filter((i) => i.Data >= ag.InspecaoDtInicial && i.Data <= ag.InspecaoDtFinal);
   const resultados = [];
   const cfg = await configParaEnvio(ctx);
@@ -615,7 +648,8 @@ export async function exportarPlanilha(ctx, data) {
   await admin(ctx);
   const d = z.object({ programa: z.enum(["SOL", "GRD"]), ano: z.coerce.number().int().optional().nullable(), mes: z.coerce.number().int().optional().nullable() }).parse(data);
   const { sr } = ctx;
-  const insps = (await sr.Inspecao.filter({ TipoDeFormulario: d.programa, EmAberto: { $ne: true }, Inativado: { $ne: true } }, "Data"))
+  const consulta = { TipoDeFormulario: d.programa, EmAberto: { $ne: true }, Inativado: { $ne: true }, ...(d.ano ? { Data: periodo(d.ano, d.mes) } : {}) };
+  const insps = (await sr.Inspecao.filter(consulta, "Data"))
     .filter((i) => (!d.ano || i.Data.startsWith(String(d.ano))) && (!d.mes || Number(i.Data.slice(5, 7)) === d.mes));
   const pctTxt = (v) => (v == null ? "" : `${String(v).replace(".", ",")}%`);
   if (d.programa === "SOL") {

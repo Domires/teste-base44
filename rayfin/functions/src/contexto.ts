@@ -17,6 +17,7 @@ export interface Usuario {
 
 export interface Ctx {
   user: Usuario;
+  cacheAcesso: CacheAcesso;
   sr: Entidades;
   entities: Entidades;
   email: {
@@ -62,14 +63,51 @@ function adminsIniciais(rctx: CtxFabric): string[] {
   return String(valor || "").split(/[;,\s]+/).map((e) => e.trim().toLowerCase()).filter(Boolean);
 }
 
+// ---------- cache de perfis (por instância da função) ----------
+// Cada chamada precisava de 4 consultas só para saber quem é o usuário: a linha dele em Usuarios (aqui) e
+// Inspetor/Auditor/Vinculo (getAccess, server/lib/access.js). Uma instância da função atende várias chamadas
+// seguidas; o resultado fica guardado por TTL_PERFIL_MS e é descartado na hora quando ESTA instância grava em
+// alguma dessas tabelas. Outras instâncias podem ver a mudança de perfil com até TTL_PERFIL_MS de atraso.
+// Só memória: não consulta nem grava nada a mais (não aumenta o consumo).
+const TTL_PERFIL_MS = 60_000;
+const TABELAS_DE_PERFIL = new Set(["User", "Usuario", "Inspetor", "Auditor", "Vinculo"]);
+const usuarios = new Map<string, { ate: number; u: Record<string, any> | null }>();
+const acessos = new Map<string, { ate: number; role: string; a: unknown }>();
+export function limparCachePerfis() {
+  usuarios.clear();
+  acessos.clear();
+}
+const aoGravar = (entidade: string) => {
+  if (TABELAS_DE_PERFIL.has(entidade)) limparCachePerfis();
+};
+export interface CacheAcesso {
+  ler(email: string, role: string): unknown;
+  guardar(email: string, role: string, a: unknown): void;
+}
+const cacheAcesso: CacheAcesso = {
+  ler(email, role) {
+    const x = acessos.get(email);
+    return x && x.ate > Date.now() && x.role === role ? x.a : undefined;
+  },
+  guardar(email, role, a) {
+    acessos.set(email, { ate: Date.now() + TTL_PERFIL_MS, role, a });
+  },
+};
+
 export async function criarContexto(rctx: CtxFabric, userAgent: string): Promise<Ctx> {
   const claims = rctx.getClaims() as unknown as Record<string, unknown>;
   const email = String(claims.email || "").trim().toLowerCase();
   if (!email) throw new HttpError(401, "Não foi possível identificar o e-mail do usuário logado.");
-  const sr = criarEntidades(rctx.sql, email);
+  const sr = criarEntidades(rctx.sql, email, aoGravar);
 
   // Perfil do usuário (no Base44 vinha da plataforma; aqui, da tabela de usuários do app)
-  let [u] = await sr.User.filter({ email });
+  const guardado = usuarios.get(email);
+  let u = guardado && guardado.ate > Date.now() ? guardado.u : undefined;
+  if (u === undefined) {
+    [u] = await sr.User.filter({ email });
+    u = u ?? null;
+    usuarios.set(email, { ate: Date.now() + TTL_PERFIL_MS, u });
+  }
   if (adminsIniciais(rctx).includes(email) && u?.role !== "admin") {
     u = u
       ? await sr.User.update(u.id, { role: "admin" })
@@ -82,6 +120,7 @@ export async function criarContexto(rctx: CtxFabric, userAgent: string): Promise
 
   return {
     user,
+    cacheAcesso,
     sr,
     // As regras só usam o acesso de serviço (sr) depois de checar o perfil; não há outro cliente "como o usuário".
     entities: sr,

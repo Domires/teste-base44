@@ -50,7 +50,7 @@ function Pilares() {
       await adminFns.salvarCadastro({ entidade: edit.entidade, id: edit.registro?.id || null, dados: { ...dados, ...extra } });
       toast.success("Salvo com sucesso!");
       setEdit(null);
-      qc.invalidateQueries({ queryKey: ["cad"] });
+      qc.invalidateQueries({ queryKey: ["cad"] }); qc.invalidateQueries({ queryKey: ["inspecao", "selecao"] });
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -61,7 +61,7 @@ function Pilares() {
     try {
       await adminFns.removerCadastro({ entidade: rm.entidade, id: rm.registro.id });
       toast.success("Removido com sucesso!");
-      qc.invalidateQueries({ queryKey: ["cad"] });
+      qc.invalidateQueries({ queryKey: ["cad"] }); qc.invalidateQueries({ queryKey: ["inspecao", "selecao"] });
     } catch (e) {
       toast.error(errMsg(e));
     } finally {

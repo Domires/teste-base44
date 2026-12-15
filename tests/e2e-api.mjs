@@ -15,6 +15,7 @@ const ent = (tok) => async (path, method = "GET", body) => {
   return { status: r.status, body: await r.json() };
 };
 const hoje = new Date().toISOString().slice(0, 10);
+const periodoHoje = { ano: Number(hoje.slice(0, 4)), mes: Number(hoje.slice(5, 7)) }; // Admin › Inspeções lista um mês por vez
 const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 const admin = cli(await login("admin@sol.local", "admin123"));
@@ -148,8 +149,25 @@ ok(it2.PlanoDeAcaoFinalizado === 1, "contagem de finalizados atualizada");
 // ---- Admin ----
 const ind = await admin("admin.indicadores");
 ok(ind.TotalInspecao >= 3, `indicadores: ${ind.TotalInspecao} inspeções, ${ind.PlanoDeAcaoFinalizado} PA finalizados`);
-const li = await admin("admin.listarInspecoes", { situacao: "ativas", ano: new Date().getFullYear() });
+try { await admin("admin.listarInspecoes", { situacao: "ativas", ano: periodoHoje.ano }); ok(false, "listar sem mês deveria falhar"); } catch (e) { ok(e.status === 400, `listar inspeções exige mês e ano: ${e.message}`); }
+const li = await admin("admin.listarInspecoes", { situacao: "ativas", ...periodoHoje });
 ok(li.length >= 3, `admin lista ${li.length} inspeções`);
+const outroMes = await admin("admin.listarInspecoes", { situacao: "ativas", ano: periodoHoje.ano - 3, mes: periodoHoje.mes });
+ok(!outroMes.some((r) => r.InspecaoId === rSol.id), "listar inspeções traz só o mês pedido");
+// inspeção gravada antes dos campos de resumo do PA: a listagem calcula as contagens e grava o resumo
+{
+  const { id: _id, QtdNaoConformes, PANaoIniciados, PAEmAndamento, PAFinalizados, PAPendente, created_date, updated_date, created_by, ...semResumo } = (await entAdmin(`Inspecao/${rSol.id}`)).body;
+  const copia = (await entAdmin("Inspecao", "POST", semResumo)).body;
+  const ncCopia = copia.Checklist.filter((i) => i.Resposta === "Não").length;
+  ok(copia.QtdNaoConformes == null && ncCopia > 0, "cópia sem resumo gravada");
+  const naLista = (await admin("admin.listarInspecoes", { situacao: "ativas", ...periodoHoje })).find((r) => r.InspecaoId === copia.id);
+  ok(naLista && naLista.ItensPANaoIniciados === ncCopia && naLista.PlanoDeAcaoFinalizado === 0, `resumo calculado na listagem: ${naLista?.ItensPANaoIniciados} não iniciado(s)`);
+  const gravada = (await entAdmin(`Inspecao/${copia.id}`)).body;
+  ok(gravada.QtdNaoConformes === ncCopia && gravada.PANaoIniciados === ncCopia && gravada.PAPendente === true, "resumo gravado na inspeção antiga");
+  const ind2 = await admin("admin.indicadores");
+  ok(ind2.TotalInspecao === ind.TotalInspecao + 1 && ind2.TotalItensNaoIniciados === ind.TotalItensNaoIniciados + ncCopia, "indicadores contam a inspeção antiga");
+  await admin("admin.inativarInspecao", { id: copia.id, motivo: "cópia de teste" });
+}
 const sgiRes = li.find((r) => r.InspecaoId === rSgi.id);
 const sgiInd = ind.porPrograma.find((x) => x.programa === "SGI");
 ok(sgiRes && sgiRes.TemPlanoDeAcao === false && sgiRes.ItensPANaoIniciados === 0 && !sgiRes.EmAtraso && sgiInd.temPlanoDeAcao === false && sgiInd.naoIniciados === 0 && sgiInd.emAtraso === 0,
@@ -254,7 +272,7 @@ await admin("admin.editarInspecao", { id: rSol.id, uapId, Data: hoje, RespAcompa
 await admin("admin.inativarInspecao", { id: rGrd.id, motivo: "teste" });
 const obG = await pre("plano.obter", { inspecaoId: rGrd.id });
 ok(obG.erro === "inativada", "PA de inspeção inativada bloqueado");
-const inat = await admin("admin.listarInspecoes", { situacao: "inativadas" });
+const inat = await admin("admin.listarInspecoes", { situacao: "inativadas", ...periodoHoje });
 ok(inat.some((x) => x.InspecaoId === rGrd.id), "lista de inativadas");
 const u = await admin("admin.salvarCadastro", { entidade: "Responsavel", dados: { Nome: "Novo Resp", Email: "Novo@X.com", Cargo: "Sup" } });
 const dv = await admin("admin.dadosVinculos");

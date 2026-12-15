@@ -290,7 +290,14 @@
     "DataDisparo": {
       "type": "string",
       "format": "date-time"
-    }
+    },
+    // Resumo do Plano de Ação, gravado pelas funções (inspecao.salvarParcial/finalizar e plano.salvar) para as
+    // listagens e os indicadores não precisarem ler o checklist e os planos de cada inspeção (ver server/lib/inspecoes.js)
+    "QtdNaoConformes": { "type": "number", "description": "Itens não conformes do checklist" },
+    "PANaoIniciados": { "type": "number", "description": "Não conformidades ainda sem plano de ação" },
+    "PAEmAndamento": { "type": "number", "description": "Planos de ação em andamento" },
+    "PAFinalizados": { "type": "number", "description": "Planos de ação finalizados" },
+    "PAPendente": { "type": "boolean", "description": "Há plano de ação não iniciado ou em andamento (programas com PA)" }
   },
   "required": [
     "TipoDeFormulario",

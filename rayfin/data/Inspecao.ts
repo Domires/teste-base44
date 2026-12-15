@@ -48,6 +48,14 @@ export class Inspecao {
   @text({ max: 10, optional: true }) dtEdicao?: string; // AAAA-MM-DD
   @boolean({ optional: true, default: false }) Disparado?: boolean;
   @text({ max: 40, optional: true }) DataDisparo?: string; // data-hora ISO 8601
+  // Resumo do Plano de Ação, gravado pelas funções (inspecao.salvarParcial/finalizar e plano.salvar): as listagens e
+  // os indicadores leem só estas colunas, sem o checklist (ItemInspecao) e os planos de cada inspeção.
+  // Vazio = inspeção gravada antes destes campos; é calculado e gravado na primeira leitura (server/lib/inspecoes.js).
+  @int({ optional: true }) QtdNaoConformes?: number;
+  @int({ optional: true }) PANaoIniciados?: number;
+  @int({ optional: true }) PAEmAndamento?: number;
+  @int({ optional: true }) PAFinalizados?: number;
+  @boolean({ optional: true }) PAPendente?: boolean;
   @text({ optional: true, max: 40 }) created_date?: string; // data-hora ISO 8601 (preenchido pelas funções)
   @text({ optional: true, max: 40 }) updated_date?: string;
   @text({ optional: true, max: 320 }) created_by?: string; // e-mail de quem criou

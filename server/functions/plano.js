@@ -5,7 +5,8 @@ import { z } from "zod";
 import { exigir, getAccess } from "../lib/access.js";
 import { falha } from "../lib/http.js";
 import { registrarAtividade } from "../lib/log.js";
-import { carregarBase, filtrarResumo, resumirInspecao, hojeISO, agendamentoDaInspecao } from "../lib/inspecoes.js";
+import { CAMPOS_LISTA, atualizarResumo, carregarAgenda, filtrarResumo, garantirResumos, resumirInspecao, hojeISO, agendamentoDaInspecao } from "../lib/inspecoes.js";
+import { lerCampos, periodo } from "../lib/leitura.js";
 import { itensNaoConformes } from "../../src/lib/scores.js";
 import { EMAIL_CONTATO } from "../../src/lib/constantes.js";
 
@@ -33,11 +34,16 @@ export async function listar(ctx, data) {
   exigir(a.isPreenchedor, "Você não está vinculado a nenhuma área. Procure o administrador.");
   const { sr } = ctx;
   const locais = a.isAdmin ? null : new Set(a.vinculos.filter((v) => v.Programa === f.programa).map((v) => v.UnidadeAreaProcessoId));
-  const insps = (await sr.Inspecao.filter({ TipoDeFormulario: f.programa, EmAberto: { $ne: true }, Inativado: { $ne: true } }))
-    .filter((i) => !locais || locais.has(i.UnidadeAreaProcessoId));
-  const base = await carregarBase(sr);
+  // o banco lê só as inspeções dos locais do usuário (e do período, se escolhido), sem checklist e sem planos
+  const consulta = {
+    TipoDeFormulario: f.programa, EmAberto: { $ne: true }, Inativado: { $ne: true },
+    ...(locais ? { UnidadeAreaProcessoId: { $in: [...locais] } } : {}),
+    ...(f.ano ? { Data: periodo(f.ano, f.mes) } : {}),
+  };
+  const [lidas, agenda] = await Promise.all([lerCampos(sr.Inspecao, consulta, CAMPOS_LISTA), carregarAgenda(sr)]);
+  const insps = (await garantirResumos(sr, lidas)).filter((i) => !locais || locais.has(i.UnidadeAreaProcessoId));
   const hoje = hojeISO();
-  return filtrarResumo(insps.map((i) => resumirInspecao(i, base, hoje)), f);
+  return filtrarResumo(insps.map((i) => resumirInspecao(i, agenda, hoje)), f);
 }
 
 // Abre a tela ScreenPlanoDeAcao (acesso direto pelo link do e-mail: /plano-acao/<id>)
@@ -54,8 +60,8 @@ export async function obter(ctx, data) {
   if (!(await vinculado(ctx, a, insp))) return { erro: "vinculo", contato: EMAIL_CONTATO };
   if (insp.Inativado) return { erro: "inativada", motivo: insp.MotivoInativacao || "", contato: EMAIL_CONTATO };
   if (insp.EmAberto) return { erro: "em-aberto", contato: EMAIL_CONTATO };
-  const [planos, base] = await Promise.all([sr.PlanoDeAcao.filter({ InspecaoId: inspecaoId }), carregarBase(sr)]);
-  const ag = agendamentoDaInspecao(insp, base);
+  const [planos, agenda] = await Promise.all([sr.PlanoDeAcao.filter({ InspecaoId: inspecaoId }), carregarAgenda(sr)]);
+  const ag = agendamentoDaInspecao(insp, agenda);
   return {
     inspecao: insp,
     tipoInspecao: ag?.Tipo || insp.TipoDeInspecao || "",
@@ -103,6 +109,7 @@ export async function salvar(ctx, data) {
         RespExec: d.RespExec, AreaResponsavel: d.AreaResponsavel,
         OrdemDeServico: d.OrdemDeServico.trim() || "N/A", Fotos: d.Fotos,
       });
+      await atualizarResumo(sr, insp); // contagem de planos gravada na inspeção (listagens e indicadores)
       registrarAtividade(ctx, { aplicacao: APP, acao: "Inserir plano de ação", funcao: "plano.salvar", modelo: { PlanoDeAcaoId: novo.id, InspecaoId: d.inspecaoId, ItemRef: d.itemRef, Status: d.Status } });
       return { plano: novo, criado: true };
     }
@@ -119,6 +126,7 @@ export async function salvar(ctx, data) {
       // Fotos enviadas = lista completa (permite remover); sem o campo, mantém as atuais
       Fotos: "Fotos" in (data || {}) ? d.Fotos : existente.Fotos || [],
     });
+    if (d.Status !== existente.Status) await atualizarResumo(sr, insp); // em andamento -> finalizado muda a contagem
     registrarAtividade(ctx, { aplicacao: APP, acao: "Editar plano de ação em andamento", funcao: "plano.salvar", modelo: { PlanoDeAcaoId: existente.id, Status: d.Status, Data: d.Data } });
     return { plano: atualizado, criado: false };
   } catch (e) {

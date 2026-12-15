@@ -8,7 +8,7 @@ import { criarContexto, type Ctx, type CtxFabric } from "./contexto.js";
 import { ENTIDADES } from "./sqlEntidades.js";
 import { VERSAO } from "./versao.gerado.js";
 
-export { configurarEnvioEmail } from "./contexto.js";
+export { configurarEnvioEmail, limparCachePerfis } from "./contexto.js";
 
 type Regra = (ctx: Ctx, dados: Record<string, unknown>) => Promise<unknown>;
 
@@ -63,7 +63,7 @@ const TESTES_DIAGNOSTICO: [string, Record<string, unknown>][] = [
   ["contexto", {}],
   ["admin.indicadores", {}],
   ["admin.listarUsuarios", {}],
-  ["admin.listarInspecoes", {}],
+  ["admin.listarInspecoes", { ano: new Date().getFullYear(), mes: new Date().getMonth() + 1 }],
 ];
 extras.diagnostico = async (ctx) => {
   const a = await getAccess(ctx);

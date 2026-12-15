@@ -6,10 +6,20 @@ import { HttpError } from "./http.js";
 
 const lower = (s) => String(s || "").trim().toLowerCase();
 
+// ctx.cacheAcesso (opcional, montado pelas funções do Fabric em rayfin/functions/src/contexto.ts): guarda o resultado
+// por alguns segundos entre chamadas do mesmo usuário, para não repetir as 3 consultas a cada clique.
 export async function getAccess(ctx) {
-  const { user, sr } = ctx;
+  const { user } = ctx;
   if (!user) throw new HttpError(401, "Não autenticado.");
   const email = lower(user.email);
+  const guardado = ctx.cacheAcesso?.ler(email, user.role);
+  if (guardado) return guardado;
+  const a = await calcularAcesso(ctx, email);
+  ctx.cacheAcesso?.guardar(email, user.role, a);
+  return a;
+}
+
+async function calcularAcesso({ user, sr }, email) {
   const [insp, aud, vinc] = await Promise.all([
     sr.Inspetor.filter({ Email: email }),
     sr.Auditor.filter({ Email: email }),

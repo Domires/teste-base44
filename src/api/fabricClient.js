@@ -14,6 +14,7 @@ import { ensureSignedInWithFabric, initEmbeddedAuth } from "@microsoft/rayfin-au
 import { RayfinClient, resolveRayfinConfig } from "@microsoft/rayfin-client";
 import { functionsService } from "@microsoft/rayfin-functions";
 import { storageService } from "@microsoft/rayfin-storage";
+import { criarCacheArquivos } from "./cacheArquivos.js";
 
 export class ApiError extends Error {
   constructor(status, message, data) {
@@ -138,20 +139,31 @@ async function enviar({ file, dataUrl, fileName }) {
   } catch (e) {
     throw new ApiError(Number(e?.status) || 0, `Não foi possível enviar o arquivo: ${e?.message || e}`);
   }
+  // quem enviou já tem o arquivo: guarda no cache e não precisa baixá-lo de novo para exibir
+  cacheArquivos.guardar(caminho, blob);
   return { file_url: PREFIXO_ARQUIVO + caminho };
 }
 
 // Baixa um arquivo do Storage e devolve um endereço local (blob:) para <img src> ou link de download.
-// Os endereços ficam em cache durante a sessão da página.
+// Dois níveis de cache: os endereços blob: valem durante a sessão da página (cacheBlobs), e o arquivo em si fica
+// guardado no navegador (Cache API, src/api/cacheArquivos.js) entre recarregamentos e abas: cada arquivo é
+// baixado do Storage uma vez só. Seguro porque os arquivos nunca mudam (caminho com uuid, pasta sem "update").
+const cacheArquivos = criarCacheArquivos({ nome: "sol-grd-sgi-arquivos-v1" });
 const cacheBlobs = new Map();
 export function urlDoArquivo(ref) {
   if (!String(ref || "").startsWith(PREFIXO_ARQUIVO)) return Promise.resolve(ref);
   if (!cacheBlobs.has(ref)) {
     const p = (async () => {
-      const { client } = await iniciar();
-      const r = await client.storage.arquivos.download(ref.slice(PREFIXO_ARQUIVO.length));
-      const blob = await new Response(r.stream).blob();
-      return URL.createObjectURL(r.contentType ? new Blob([blob], { type: r.contentType }) : blob);
+      const caminho = ref.slice(PREFIXO_ARQUIVO.length);
+      let blob = await cacheArquivos.ler(caminho);
+      if (!blob) {
+        const { client } = await iniciar();
+        const r = await client.storage.arquivos.download(caminho);
+        const bruto = await new Response(r.stream).blob();
+        blob = r.contentType ? new Blob([bruto], { type: r.contentType }) : bruto;
+        cacheArquivos.guardar(caminho, blob);
+      }
+      return URL.createObjectURL(blob);
     })();
     p.catch(() => cacheBlobs.delete(ref));
     cacheBlobs.set(ref, p);
@@ -174,6 +186,7 @@ export const base44 = {
     },
     async logout() {
       const { client } = await iniciar();
+      await cacheArquivos.limpar(); // computador compartilhado: os arquivos guardados não ficam para o próximo usuário
       await client.auth.signOut().catch(() => {});
       window.location.href = "/";
     },
