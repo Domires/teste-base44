@@ -41,42 +41,42 @@ function AdminLayout() {
   return (
     <div className="min-h-screen lg:pl-64 print:pl-0">
       {/* barra do celular */}
-      <div className="no-print sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-white/90 px-4 backdrop-blur lg:hidden">
-        <button className="-ml-1.5 rounded-md p-1.5 text-foreground/80 hover:bg-muted" onClick={() => setAberto(true)} aria-label="Abrir menu">
+      <div className="no-print sticky top-0 z-30 flex h-14 items-center gap-3 bg-dark px-4 text-dark-foreground lg:hidden">
+        <button className="-ml-1.5 rounded-md p-1.5 text-white/85 hover:bg-white/10" onClick={() => setAberto(true)} aria-label="Abrir menu">
           <Menu className="h-5 w-5" />
         </button>
-        <img src="/logo-icl.png" alt="ICL" className="h-6 w-auto" />
-        <span className="h-4 w-px bg-border" />
+        <img src="/logo-icl.png" alt="ICL" className="h-6 w-auto brightness-0 invert" />
+        <span className="h-4 w-px bg-white/25" />
         <span className="text-sm font-semibold">Administração</span>
       </div>
       {aberto && <div className="fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-[1px] lg:hidden" onClick={() => setAberto(false)} />}
 
       <aside
         className={cn(
-          "no-print fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r bg-white transition-transform duration-200 lg:translate-x-0",
+          "no-print fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-dark text-dark-foreground transition-transform duration-200 lg:translate-x-0",
           aberto ? "translate-x-0 shadow-pop" : "-translate-x-full",
         )}
       >
-        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-5">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-5">
           <div className="flex min-w-0 items-center gap-3">
-            <img src="/logo-icl.png" alt="ICL" className="h-7 w-auto" />
-            <span className="h-6 w-px bg-border" />
+            <img src="/logo-icl.png" alt="ICL" className="h-7 w-auto brightness-0 invert" />
+            <span className="h-6 w-px bg-white/20" />
             <div className="min-w-0 leading-tight">
-              <div className="text-[13px] font-semibold leading-snug text-foreground">Programa <span className="whitespace-nowrap">SOL · GRD · SGI</span></div>
-              <div className="truncate text-[11px] text-muted-foreground">Administração</div>
+              <div className="text-[13px] font-semibold leading-snug text-white">Programa <span className="whitespace-nowrap">SOL · GRD · SGI</span></div>
+              <div className="truncate text-[11px] text-white/60">Administração</div>
             </div>
           </div>
-          <button className="rounded-md p-1 text-muted-foreground hover:bg-muted lg:hidden" onClick={() => setAberto(false)} aria-label="Fechar menu"><X className="h-4 w-4" /></button>
+          <button className="rounded-md p-1 text-white/70 hover:bg-white/10 lg:hidden" onClick={() => setAberto(false)} aria-label="Fechar menu"><X className="h-4 w-4" /></button>
         </div>
 
         <div className="px-3 pt-3">
-          <VoltarInicio className="w-full px-2.5 py-1.5" />
+          <VoltarInicio className="w-full px-2.5 py-1.5 text-white/70 hover:bg-white/10 hover:text-white" />
         </div>
 
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-6 pt-3">
           {MENU_ADMIN.map((g) => ({ ...g, itens: g.itens.filter((i) => !i.soFabric || base44.isFabric) })).map((g) => (
             <div key={g.grupo}>
-              <div className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/80">{g.grupo}</div>
+              <div className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-white/45">{g.grupo}</div>
               <div className="space-y-px">
                 {g.itens.map((i) => (
                   <Link
@@ -85,10 +85,10 @@ function AdminLayout() {
                     params={i.params}
                     search={i.search}
                     activeOptions={{ exact: !!i.exact, includeSearch: !!i.search }}
-                    className="group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] text-foreground/75 transition-colors hover:bg-muted hover:text-foreground"
-                    activeProps={{ className: "!bg-secondary !text-secondary-foreground font-medium" }}
+                    className="group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                    activeProps={{ className: "!bg-primary !text-white font-semibold shadow-sm" }}
                   >
-                    {i.icone && <i.icone className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground/70 group-data-[status=active]:text-primary" aria-hidden="true" />}
+                    {i.icone && <i.icone className="h-4 w-4 shrink-0 text-white/60 transition-colors group-hover:text-white group-data-[status=active]:text-white" aria-hidden="true" />}
                     <span className="truncate">{i.label}</span>
                   </Link>
                 ))}
@@ -97,11 +97,11 @@ function AdminLayout() {
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-3 border-t px-4 py-3">
+        <div className="flex shrink-0 items-center gap-3 border-t border-white/10 px-4 py-3">
           <Avatar nome={ctx.nome || ctx.email} className="h-8 w-8" />
           <div className="min-w-0 leading-tight">
-            <div className="truncate text-[13px] font-medium">{ctx.nome}</div>
-            <div className="truncate text-[11px] text-muted-foreground">{ctx.email}</div>
+            <div className="truncate text-[13px] font-medium text-white">{ctx.nome}</div>
+            <div className="truncate text-[11px] text-white/60">{ctx.email}</div>
           </div>
         </div>
       </aside>
