@@ -78,6 +78,14 @@ ok(rGrd.resultado.Metricas.length === 5, `GRD finalizada: atendimento=${rGrd.res
 const fSgi = await insp("inspecao.abrirFormulario", { programa: "SGI", uapId, normas: ["ISO SGI", "CAPA"] });
 ok(fSgi.checklist.length >= 1, `checklist SGI ${fSgi.checklist.length} questões`);
 const cabSgi = { Data: hoje, Auditor: "Inspetor Demonstração", EquipeEntrevistada: "a@x.com;b@x.com" };
+// SGI só em áreas com Responsável SGI vinculado (a tela filtra; o servidor recusa auditoria nova nas outras)
+ok(sel.locais.find((l) => l.UnidadeAreaProcessoId === uapId)?.temRespSgi === true, "seleção marca a área com Responsável SGI");
+const semRespSgi = sel.locais.find((l) => !l.temRespSgi);
+ok(!!semRespSgi, `seleção marca as áreas sem Responsável SGI (${sel.locais.filter((l) => !l.temRespSgi).length})`);
+for (const [fn, extra] of [["inspecao.verificarEmAndamento", {}], ["inspecao.abrirFormulario", {}], ["inspecao.salvarParcial", { cabecalho: cabSgi, respostas: [] }]]) {
+  try { await insp(fn, { programa: "SGI", uapId: semRespSgi.UnidadeAreaProcessoId, normas: ["ISO SGI"], ...extra }); ok(false, `${fn} SGI sem Responsável SGI deveria falhar`); }
+  catch (e) { ok(/Responsável SGI/.test(e.message), `${fn}: SGI recusado em área sem Responsável SGI`); }
+}
 const pS = await insp("inspecao.salvarParcial", { programa: "SGI", uapId, normas: ["ISO SGI", "CAPA"], cabecalho: cabSgi, respostas: [{ Id: fSgi.checklist[0].Id, Resposta: "Conforme" }] });
 const vS = await insp("inspecao.verificarEmAndamento", { programa: "SGI", uapId, normas: ["ISO SGI", "CAPA"] });
 ok(vS.ano === Number(hoje.slice(0, 4)) && !!vS.dataAberta, "SGI salvo informa ano e data para o aviso de continuar/nova");

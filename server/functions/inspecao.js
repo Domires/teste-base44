@@ -7,7 +7,7 @@ import { falha } from "../lib/http.js";
 import { registrarAtividade } from "../lib/log.js";
 import { agendamentoNaData, byId, sortPt, uapById, unidadeAreaProcessoView } from "../lib/views.js";
 import { hojeISO, resumoPA } from "../lib/inspecoes.js";
-import { lerCampos } from "../lib/leitura.js";
+import { contar, lerCampos } from "../lib/leitura.js";
 import {
   RESPOSTAS, SGI_RESPOSTAS_COM_APONTAMENTO, calcularGrd, calcularSol, filtrarItensSgi, ordenarGrd,
 } from "../../src/lib/scores.js";
@@ -30,6 +30,10 @@ async function sgiDoAno(sr, uapId, norma, ano = anoAtual()) {
   const achado = regs.find((i) => (i.NormaDisciplina || "") === norma && anoSgi(i) === ano);
   return achado ? sr.Inspecao.get(achado.id) : null;
 }
+// SGI: só áreas com algum Responsável SGI vinculado (Vinculo com Programa "SGI") recebem auditoria nova.
+// Uma auditoria já salva no ano continua editável mesmo que o vínculo seja removido depois.
+const SEM_RESP_SGI = "Esta área não tem Responsável SGI vinculado. Peça ao administrador para vincular um em Admin › Vínculos.";
+const temRespSgi = async (sr, uapId) => (await contar(sr.Vinculo, { UnidadeAreaProcessoId: uapId, Programa: "SGI" })) > 0;
 const falhaAnoSgi = (i) => falha(`Esta auditoria SGI pertence a ${anoSgi(i)} e não pode mais ser alterada. Para ${anoAtual()}, abra a Unidade, Área e Norma/Disciplina pela tela de seleção.`);
 
 // ---------- seleção ----------
@@ -37,11 +41,15 @@ export async function dadosSelecao(ctx) {
   const a = await getAccess(ctx);
   exigir(a.isInspetor || a.isAuditor, "Seu e-mail não está cadastrado como inspetor ou auditor. Procure o administrador.");
   const { sr } = ctx;
-  const [unidades, locais] = await Promise.all([sr.Unidade.list("Nome"), unidadeAreaProcessoView(sr)]);
+  // dos vínculos SGI basta a coluna do local (marca as áreas que podem receber auditoria SGI)
+  const [unidades, locais, vincSgi] = await Promise.all([
+    sr.Unidade.list("Nome"), unidadeAreaProcessoView(sr), lerCampos(sr.Vinculo, { Programa: "SGI" }, ["UnidadeAreaProcessoId"]),
+  ]);
+  const comSgi = new Set(vincSgi.map((v) => v.UnidadeAreaProcessoId));
   return {
     programas: ["SOL", "GRD", "SGI"].filter((p) => podeUsar(a, p)),
     unidades: sortPt(unidades, "Nome").map((u) => ({ id: u.id, Nome: u.Nome, Sigla: u.Sigla, semSgi: UNIDADES_SEM_SGI.includes(u.Nome) })),
-    locais,
+    locais: locais.map((l) => ({ ...l, temRespSgi: comSgi.has(l.UnidadeAreaProcessoId) })),
   };
 }
 
@@ -56,6 +64,7 @@ export async function verificarEmAndamento(ctx, data) {
   if (programa === "SOL") return { inspecaoId: null, tipoInspecao: ag?.Tipo || "" };
   if (programa === "SGI") {
     const doAno = await sgiDoAno(sr, uapId, normas.join(";"));
+    if (!doAno && !(await temRespSgi(sr, uapId))) falha(SEM_RESP_SGI);
     return { inspecaoId: doAno?.id || null, tipoInspecao: ag?.Tipo || "", dataAberta: doAno?.Data || null, avaliador: doAno?.Auditor || "", ano: anoAtual() };
   }
   const abertas = await lerCampos(sr.Inspecao, { TipoDeFormulario: programa, UnidadeAreaProcessoId: uapId, EmAberto: true, Inativado: { $ne: true } }, ["Data", "Avaliador", "Auditor", "updated_date"], "-updated_date", 1);
@@ -107,6 +116,7 @@ export async function abrirFormulario(ctx, data) {
     } else if (!inspecao.EmAberto) falha("Esta inspeção já foi finalizada.");
   } else if (programa === "SGI") {
     inspecao = await sgiDoAno(sr, uapId, normas.join(";")); // mesmas opções no mesmo ano = mesmo registro
+    if (!inspecao && !(await temRespSgi(sr, uapId))) falha(SEM_RESP_SGI);
   }
   const checklist = inspecao?.Checklist?.length ? inspecao.Checklist : await montarChecklist(sr, programa, local, normas);
   const ag = await agendamentoNaData(sr, programa, hojeISO());
@@ -164,6 +174,7 @@ async function prepararRegistro(ctx, d, a) {
   }
   if (d.programa === "SGI") {
     if (existente && anoSgi(existente) !== anoAtual()) falhaAnoSgi(existente);
+    if (!existente && !(await temRespSgi(sr, d.uapId))) falha(SEM_RESP_SGI);
     if (Number(d.cabecalho.Data.slice(0, 4)) !== anoAtual()) falha(`A data da auditoria SGI deve ser de ${anoAtual()}.`);
   }
   // O texto dos itens vem do servidor (cadastro ou checklist já salvo); do navegador só aceitamos as respostas.

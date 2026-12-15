@@ -31,8 +31,13 @@ function Selecao() {
   const [emAndamento, setEmAndamento] = useState(null);
   const [confirmarDescarte, setConfirmarDescarte] = useState(false); // GRD/SGI: confirma antes de apagar a avaliação salva
 
-  const unidades = useMemo(() => (q.data?.unidades || []).filter((u) => programa !== "SGI" || !u.semSgi), [q.data, programa]);
-  const areas = useMemo(() => (q.data?.locais || []).filter((l) => l.UnidadeId === unidadeId), [q.data, unidadeId]);
+  // SGI: só áreas com Responsável SGI vinculado, e só as unidades que têm alguma dessas áreas
+  const locaisDoPrograma = useMemo(() => (q.data?.locais || []).filter((l) => programa !== "SGI" || l.temRespSgi), [q.data, programa]);
+  const unidades = useMemo(() => {
+    const comArea = new Set(locaisDoPrograma.map((l) => l.UnidadeId));
+    return (q.data?.unidades || []).filter((u) => programa !== "SGI" || (!u.semSgi && comArea.has(u.id)));
+  }, [q.data, programa, locaisDoPrograma]);
+  const areas = useMemo(() => locaisDoPrograma.filter((l) => l.UnidadeId === unidadeId), [locaisDoPrograma, unidadeId]);
   const local = areas.find((a) => a.UnidadeAreaProcessoId === uapId);
 
   if (q.isLoading) return <Carregando />;
@@ -111,7 +116,7 @@ function Selecao() {
               onChange={(v) => { setUapId(v); setNormas([]); }}
               disabled={!unidadeId}
               options={areas.map((a) => ({ value: a.UnidadeAreaProcessoId, label: a.NomeArea }))}
-              placeholder={unidadeId && !areas.length ? "Nenhuma área vinculada" : "Selecionar"}
+              placeholder={unidadeId && !areas.length ? (programa === "SGI" ? "Nenhuma área com Responsável SGI" : "Nenhuma área vinculada") : "Selecionar"}
             />
           </div>
           {programa === "SGI" && local && (
