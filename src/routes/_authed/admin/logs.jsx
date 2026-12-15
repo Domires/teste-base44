@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Etiqueta, NativeSelect, PageHeader } from "@/components/comum";
 import { Carregando, Erro, Vazio } from "@/components/Estados";
 import { fmtDataHora } from "@/lib/format";
+import { nomeFabric } from "@/lib/nomeFuncao";
 
 // ScreenLogs (LogAuditoria)
 export const Route = createFileRoute("/_authed/admin/logs")({
@@ -50,7 +51,7 @@ function Logs() {
                   <TableCell>{l.Aplicacao}</TableCell>
                   <TableCell><div>{l.UserName}</div><div className="text-xs text-muted-foreground">{l.UserEmail}</div></TableCell>
                   <TableCell>{l.Acao}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{l.Funcao}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{nomeFabric(l.Funcao)}</TableCell>
                   <TableCell>{l.SistemaOperacional}</TableCell>
                   <TableCell>{l.Status ? <Etiqueta tom="sucesso" ponto>Sucesso</Etiqueta> : <Etiqueta tom="perigo" ponto title={l.Descricao}>Erro</Etiqueta>}</TableCell>
                 </TableRow>

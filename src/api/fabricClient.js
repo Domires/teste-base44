@@ -15,6 +15,7 @@ import { RayfinClient, resolveRayfinConfig } from "@microsoft/rayfin-client";
 import { functionsService } from "@microsoft/rayfin-functions";
 import { storageService } from "@microsoft/rayfin-storage";
 import { criarCacheArquivos } from "./cacheArquivos.js";
+import { nomeFabric } from "../lib/nomeFuncao.js";
 
 export class ApiError extends Error {
   constructor(status, message, data) {
@@ -75,7 +76,6 @@ const precisaEntrar = () => new ApiError(401, "Entre com sua conta do Microsoft 
 // ---------- funções ----------
 // mesmo nome gerado por rayfin/functions/scripts/gerar.mjs: "admin.indicadores" -> "gestaoIndicadores"
 // (no Fabric, funções cujo nome começa com "admin" falham com WorkloadException/NotFound)
-const nomeFabric = (nome) => nome.replace(/^admin\./, "gestao.").replace(/\.(\w)/g, (_, c) => c.toUpperCase());
 
 async function chamar(nome, dados) {
   const { client } = await iniciar();

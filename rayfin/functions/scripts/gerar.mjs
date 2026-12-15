@@ -9,17 +9,12 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { limparModelo } from "../../../server/lib/emailUtil.js";
+import { nomeFabric } from "../../../src/lib/nomeFuncao.js";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const FUNCOES = path.resolve(AQUI, "..");
 const RAIZ = path.resolve(FUNCOES, "..", "..");
 
-// Nome da função no Fabric — o mesmo em src/api/fabricClient.js e src/executar.ts:
-//   "inspecao.dadosSelecao" -> "inspecaoDadosSelecao";  "admin.indicadores" -> "gestaoIndicadores".
-// No Fabric, funções cujo nome começa com "admin" falham na chamada com "WorkloadException/NotFound" (a
-// plataforma nem despacha a chamada; a mesma regra roda normalmente dentro de outra função). Por isso o grupo
-// "admin" vira "gestao" só no nome publicado. Só letras e números, em camelCase.
-export const nomeFabric = (nome) => nome.replace(/^admin\./, "gestao.").replace(/\.(\w)/g, (_, c) => c.toUpperCase());
 
 const fns = readFileSync(path.join(RAIZ, "src", "lib", "fns.js"), "utf8");
 const nomes = [...new Set([...fns.matchAll(/call\("([\w.]+)"\)/g)].map((m) => m[1]))];

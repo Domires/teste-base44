@@ -1,3 +1,5 @@
+import { nomeFabric } from "../../src/lib/nomeFuncao.js";
+
 // Equivalente ao RegistrarAtividade_sp chamado pelos fluxos do Power Automate.
 // Grava pela própria camada de entidades (ctx.sr), então funciona no servidor local e nas funções do Fabric.
 // Não interrompe a função se falhar. A gravação entra em ctx.pendentes: quem hospeda a função espera essas
@@ -21,7 +23,7 @@ export function registrarAtividade(ctx, { aplicacao, acao, funcao, modelo, statu
     .then(() => ctx.sr.LogAuditoria.create({
       Aplicacao: aplicacao,
       Acao: String(acao || "").slice(0, 400),
-      Funcao: funcao,
+      Funcao: nomeFabric(funcao), // nome publicado no Fabric (admin.x -> gestaoX), igual em todo ambiente
       Modelo: modelo ? JSON.stringify(modelo).slice(0, MAX_MODELO_LOG) : "",
       Status: !!status,
       Descricao: String(descricao || (status ? "Sucesso" : "Erro")).slice(0, 1000),

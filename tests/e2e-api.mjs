@@ -205,7 +205,7 @@ ok(dsF.resultados.length === dsF.total && ordem.indexOf(rSol.id) < ordem.indexOf
 const depoisFalha = (await (await fetch(`${B}/api/entities/Inspecao/${rSol.id}`, { headers: { "x-dev-user": "admin@sol.local" } })).json()).DataDisparo;
 ok(depoisFalha !== antesFalha, "inspeção recebida por parte dos destinatários fica marcada como enviada");
 const logsFalha = await (await fetch(`${B}/api/entities/LogAuditoria`, { headers: { "x-dev-user": "admin@sol.local" } })).json();
-ok(logsFalha.some((l) => l.Funcao === "admin.enviarEmailPA" && l.Status === false && l.Modelo.includes(rSol.id) && l.Descricao.includes("falha-smtp@teste.local")) && logsFalha.some((l) => l.Funcao === "admin.dispararSol" && l.Status === false && /não receberam/.test(l.Descricao)), "falha registrada no Log (por destinatário e no resumo do lote)");
+ok(logsFalha.some((l) => l.Funcao === "gestaoEnviarEmailPA" && l.Status === false && l.Modelo.includes(rSol.id) && l.Descricao.includes("falha-smtp@teste.local")) && logsFalha.some((l) => l.Funcao === "gestaoDispararSol" && l.Status === false && /não receberam/.test(l.Descricao)), "falha registrada no Log (por destinatário e no resumo do lote)");
 const envParcial = await admin("admin.enviarPAInspecao", { id: rSol.id });
 ok(envParcial.enviado && envParcial.falhasDestinatarios.map((f) => f.email).join() === "falha-smtp@teste.local", "envio individual informa quem não recebeu");
 { // nenhum destinatário recebe (modo teste só com o endereço recusado): falha, sem marcar como enviada
