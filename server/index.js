@@ -11,7 +11,7 @@ import path from "node:path";
 import express from "express";
 import { publicUser, requireUser, userFromRequest } from "./lib/auth.js";
 import { store } from "./lib/db.js";
-import { createEntities, schemas } from "./lib/entities.js";
+import { createEntities } from "./lib/entities.js";
 import { HttpError, asyncRoute } from "./lib/http.js";
 import { DIST_DIR, UPLOADS_DIR } from "./lib/paths.js";
 import { functions } from "./functions/index.js";
@@ -92,10 +92,6 @@ app.delete("/api/entities/:entity/:id", asyncRoute(async (req, res) => {
   requireUser(req);
   res.json(await contextFor(req).entities[req.params.entity].delete(req.params.id));
 }));
-app.get("/api/schemas", (req, res) => {
-  requireUser(req);
-  res.json(schemas);
-});
 
 // ---------- functions ----------
 app.post("/api/functions/:name", asyncRoute(async (req, res) => {

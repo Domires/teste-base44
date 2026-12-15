@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { store } from "./lib/db.js";
-import { schemas } from "./lib/entities.js";
+import { esquemas } from "./lib/esquemas.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const seed = JSON.parse(readFileSync(path.join(here, "seed-data.json"), "utf8"));
@@ -107,7 +107,7 @@ export async function seedIfEmpty() {
 // Execução direta: node server/seed.js [--reset]
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes("--reset")) {
-    for (const name of Object.keys(schemas)) store.clear(name);
+    for (const name of Object.keys(esquemas)) store.clear(name);
     store.clear("User");
     console.log("[seed] Dados apagados.");
   }

@@ -15,7 +15,6 @@ import { limparModelo, marcarTeste } from "./emailUtil.js";
 
 // Modelo HTML padrão (src/emails/<nome>.html), sem o comentário de documentação do topo.
 // O admin pode substituí-lo em Configurar e-mails; vazio volta para este padrão.
-// (Fica fora de base44/emails/, que no Base44 é a pasta dos modelos MJML da plataforma.)
 export function modeloPadrao(name) {
   return limparModelo(readFileSync(path.join(EMAILS_DIR, `${name}.html`), "utf8"));
 }

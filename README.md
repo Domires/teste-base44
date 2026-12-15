@@ -1,6 +1,6 @@
 # Programa SOL, GRD & SGI — Formulário Digital
 
-Aplicação web (React + Node.js) que substitui os três apps Power Apps do programa:
+Fabric App (Microsoft Fabric, Rayfin 2.1) que substitui os três apps Power Apps do programa. Deploy e detalhes do Fabric: **[FABRIC.md](FABRIC.md)**; guia do código: **[AGENTS.md](AGENTS.md)**.
 
 | App original | Quem usa | Onde ficou |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Na primeira execução o banco (`server/data/app.db`) é criado com:
 - tipos de inspeção e agendamentos abertos para hoje;
 - usuários de teste: `admin@sol.local` (Administrador), `inspetor@sol.local` (Inspetor + Auditor) e `preenchedor@sol.local` (Responsável SOL, Líder GRD e Resp. SGI nas 3 primeiras áreas).
 
-**Não há tela de login.** No Base44 o usuário já chega autenticado pela plataforma (SSO Microsoft) e o app só consulta quem está logado. Localmente o app entra automaticamente como administrador; para testar outro perfil, use o seletor **"Usuário de teste"** no canto superior direito (existe só no ambiente local).
+**Não há tela de login no ambiente local.** No Fabric o usuário entra com a conta Microsoft (Entra ID). Localmente o app entra automaticamente como administrador; para testar outro perfil, use o seletor **"Usuário de teste"** no canto superior direito (existe só no ambiente local).
 
 Outros comandos:
 
@@ -57,25 +57,16 @@ Sobe servidores temporários com banco novo (não mexe no seu banco local) e exe
 ## Estrutura
 
 ```
-base44/entities/     entidades (formato Base44, com regras de acesso)
+rayfin/data/         tabelas do banco (fonte única do esquema: Fabric e servidor local)
+rayfin/functions/    funções do Fabric (executam as regras de server/functions)
 src/emails/          modelo padrão do e-mail de Resultado e Plano de Ação (HTML)
 src/routes/          páginas (rotas por arquivo)
 src/components/      componentes (ui/ = shadcn)
 src/lib/             camada de dados (fns.js), regras de cálculo (scores.js), utilidades
-src/api/             cliente compatível com o SDK do Base44
-server/functions/    regras de negócio do servidor (antigos fluxos Power Automate / procedures)
-server/lib/          infraestrutura local (banco, usuário simulado, e-mail, views)
+src/api/             cliente do navegador (local: base44Client.js; Fabric: fabricClient.js)
+server/functions/    regras de negócio (antigos fluxos Power Automate / procedures), usadas no Fabric e no local
+server/lib/          regras auxiliares e infraestrutura do servidor local (banco, usuário simulado, e-mail)
 ```
-
-## Levar para o Base44
-
-Leia o **`AGENTS.md`** — ele descreve o que adaptar. Para gerar o .zip **sem** arquivos locais, exclua `node_modules/`, `dist/` e `server/data/`. No PowerShell, a partir da pasta acima do projeto:
-
-```powershell
-Compress-Archive -Path sol-grd-sgi\* -DestinationPath sol-grd-sgi.zip -Force
-```
-
-(antes, apague ou mova `sol-grd-sgi\node_modules`, `sol-grd-sgi\dist` e `sol-grd-sgi\server\data`).
 
 ## Diferenças em relação ao Power Apps
 

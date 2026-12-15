@@ -1,11 +1,11 @@
 // Sobe o backend (Node/Express, porta 3001) e o frontend (Vite, porta 5173) juntos.
-// O backend é reiniciado quando algum arquivo de server/ ou base44/ é alterado (comparando a data de
+// O backend é reiniciado quando algum arquivo de server/ ou rayfin/data/ é alterado (comparando a data de
 // modificação — o "node --watch" no Windows reinicia em loop porque reage também à leitura dos arquivos).
 import { spawn } from "node:child_process";
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
-const OBSERVAR = ["server/functions", "server/lib", "server/index.js", "server/seed.js", "base44"];
+const OBSERVAR = ["server/functions", "server/lib", "server/index.js", "server/seed.js", "rayfin/data"];
 
 function assinatura() {
   let maior = 0;

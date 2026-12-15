@@ -1,75 +1,51 @@
-// Camada de entidades com a MESMA interface do SDK do Base44:
-//   base44.entities.Nome.list(sort, limit) / filter(query, sort, limit) / get(id)
+// Camada de entidades do servidor local, com a mesma interface usada pelas regras (server/functions):
+//   entities.Nome.list(sort, limit) / filter(query, sort, limit) / get(id)
 //   create(data) / bulkCreate([...]) / update(id, data) / delete(id) / deleteMany(query)
-// Os esquemas e as regras de acesso (rls) vêm de base44/entities/*.jsonc — os mesmos arquivos que o Base44 usa.
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
+// O esquema vem de rayfin/data/*.ts (lib/esquemas.js), o mesmo das tabelas do Fabric App. O acesso também segue o Fabric:
+//   - leitura: administrador lê tudo (como a função entidadesListar); os demais, pela regra de leitura da entidade
+//     (@authenticated('read'), com ou sem policy pelo e-mail);
+//   - gravação: no Fabric o navegador nunca grava direto nas entidades, só pelas funções (que usam o acesso de serviço).
+//     Aqui o administrador ainda pode gravar direto, porque os testes usam isso para montar cenários.
 import { store } from "./db.js";
-import { ENTITIES_DIR } from "./paths.js";
+import { esquemas } from "./esquemas.js";
 import { HttpError } from "./http.js";
 import { eq, matches, parseArgs, sortRecords } from "./consulta.js";
 
 export { matches };
 
-const stripJsonComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/.*$/gm, "$1");
-
-export const schemas = Object.fromEntries(
-  readdirSync(ENTITIES_DIR)
-    .filter((f) => f.endsWith(".jsonc") || f.endsWith(".json"))
-    .map((f) => {
-      const s = JSON.parse(stripJsonComments(readFileSync(path.join(ENTITIES_DIR, f), "utf8")));
-      return [s.name || path.basename(f).replace(/\.jsonc?$/, ""), s];
-    }),
-);
-
-// ---------- consulta (regras compartilhadas com as funções do Fabric: ./consulta.js) ----------
-
-// ---------- regras de acesso (rls do .jsonc) ----------
-function interpolate(v, user) {
-  if (typeof v !== "string") return v;
-  return v.replace(/\{\{\s*user\.(\w+)\s*\}\}/g, (_, k) => (user?.[k] ?? ""));
-}
-
-export function evalRule(rule, user, record) {
-  if (rule === undefined || rule === true) return true;
-  if (rule === false || rule == null) return false;
+// ---------- regras de acesso (as mesmas do Fabric) ----------
+function podeLer(name, user, record) {
   if (!user) return false;
-  return Object.entries(rule).every(([key, cond]) => {
-    if (key === "$or") return cond.some((r) => evalRule(r, user, record));
-    if (key === "$and") return cond.every((r) => evalRule(r, user, record));
-    if (key === "user_condition") return Object.entries(cond).every(([k, v]) => eq(user[k], interpolate(v, user)));
-    const field = key.startsWith("data.") ? key.slice(5) : key;
-    return record ? eq(record[field], interpolate(cond, user)) : false;
-  });
+  if (user.role === "admin") return true;
+  const campo = esquemas[name]?.leitura;
+  return !campo || (record ? eq(record[campo], user.email) : false);
 }
+const podeGravar = (user) => user?.role === "admin";
 
 // ---------- validação ----------
 function validate(name, data, { partial = false } = {}) {
-  const schema = schemas[name];
-  if (!schema) return;
-  const props = schema.properties || {};
+  const esquema = esquemas[name];
+  if (!esquema) return;
   if (!partial) {
-    for (const r of schema.required || []) {
+    for (const r of esquema.obrigatorios) {
       if (data[r] === undefined || data[r] === null || data[r] === "") throw new HttpError(400, `${name}: campo obrigatório "${r}" não informado.`);
     }
   }
   for (const [k, v] of Object.entries(data)) {
-    const p = props[k];
-    if (!p || v === null || v === undefined || v === "") continue;
-    if (p.enum && !p.enum.includes(v)) throw new HttpError(400, `${name}: valor inválido para "${k}".`);
-    if (p.type === "number" && typeof v !== "number") data[k] = Number(v);
-    if (p.type === "boolean" && typeof v !== "boolean") data[k] = v === true || v === "true" || v === 1 || v === "1";
+    const c = esquema.campos[k];
+    if (!c || v === null || v === undefined || v === "") continue;
+    if (c.valores && !c.valores.includes(v)) throw new HttpError(400, `${name}: valor inválido para "${k}".`);
+    if ((c.tipo === "int" || c.tipo === "decimal") && typeof v !== "number") data[k] = Number(v);
+    if (c.tipo === "boolean" && typeof v !== "boolean") data[k] = v === true || v === "true" || v === 1 || v === "1";
   }
-  // aplica defaults
-  if (!partial) for (const [k, p] of Object.entries(props)) if (data[k] === undefined && p.default !== undefined) data[k] = p.default;
+  // aplica os valores padrão
+  if (!partial) for (const [k, c] of Object.entries(esquema.campos)) if (data[k] === undefined && c.padrao !== undefined) data[k] = c.padrao;
 }
 
 // ---------- cliente ----------
 function entityClient(name, { user, serviceRole }) {
-  const schema = schemas[name];
-  if (!schema && name !== "User") throw new HttpError(404, `Entidade desconhecida: ${name}`);
-  const rls = serviceRole ? {} : schema?.rls || {};
-  const can = (op, record) => serviceRole || evalRule(rls[op], user, record);
+  if (!esquemas[name]) throw new HttpError(404, `Entidade desconhecida: ${name}`);
+  const can = (op, record) => serviceRole || (op === "read" ? podeLer(name, user, record) : podeGravar(user));
 
   const read = (query, sortOrOpts, lim) => {
     const { sort, limit, skip } = parseArgs(sortOrOpts, lim);
@@ -123,11 +99,10 @@ function entityClient(name, { user, serviceRole }) {
       for (const r of rows) await this.delete(r.id);
       return { deleted: rows.length };
     },
-    schema: () => schema,
   };
 }
 
-// Cria um "base44.entities" — com serviceRole: true ignora as regras de acesso (igual a base44.asServiceRole).
+// Cria o acesso às entidades; com serviceRole: true ignora as regras de acesso (é o que as funções usam, como no Fabric).
 export function createEntities(opts) {
   return new Proxy({}, { get: (_, name) => (typeof name === "string" ? entityClient(name, opts) : undefined) });
 }

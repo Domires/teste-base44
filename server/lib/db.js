@@ -1,5 +1,5 @@
-// Armazenamento local de documentos — equivalente ao banco de entidades do Base44.
-// Cada entidade (base44/entities/*.jsonc) vira uma tabela SQLite com { id, data(JSON), created_date, updated_date, created_by }.
+// Armazenamento local de documentos (o banco do servidor local; no Fabric são as tabelas de rayfin/data).
+// Cada entidade vira uma tabela SQLite com { id, data(JSON), created_date, updated_date, created_by }.
 // Usa o módulo nativo node:sqlite (Node >= 22.13), sem dependências nativas para compilar.
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";

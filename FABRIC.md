@@ -18,7 +18,7 @@ ambientes: `server/functions/*.js` roda no servidor local e também dentro das f
 ### Banco de dados
 - Uma tabela por entidade: o Rayfin usa o plural do nome da classe (`Inspecaos`, `PlanoDeAcaos`, `Usuarios`...).
 - Toda tabela tem `id` (uuid), `created_date`, `updated_date` (texto ISO) e `created_by` (e-mail).
-- O `Checklist` e as `Metricas` da inspeção, que no Base44/local ficam dentro do registro, viram as tabelas filhas
+- O `Checklist` e as `Metricas` da inspeção, que no servidor local ficam dentro do registro, viram as tabelas filhas
   `ItemInspecaos` e `MetricaInspecaos`. As fotos de cada item ficam numa coluna de texto em JSON.
 - Textos com mais de 4000 caracteres (corpo dos modelos de e-mail, ação do plano) continuam na tabela `TextoLongos`.
 - **O navegador não grava direto no banco**: toda gravação passa pelas funções, que checam o perfil
@@ -27,7 +27,7 @@ ambientes: `server/functions/*.js` roda no servidor local e também dentro das f
 - As funções acessam o banco com `ctx.sql` (identidade do app). A camada `rayfin/functions/src/sqlEntidades.ts`
   oferece às regras a mesma interface do banco local (`list/filter/get/create/update/delete`), mais leituras econômicas
   (`filtrarCampos`, `contar`, `agrupar`, `atualizarColunas`) que as regras usam por `server/lib/leitura.js`
-  (no banco local e no Base44 o mesmo resultado sai em memória).
+  (no banco local o mesmo resultado sai em memória).
 - A inspeção guarda o **resumo do Plano de Ação** (`QtdNaoConformes`, `PANaoIniciados`, `PAEmAndamento`,
   `PAFinalizados`, `PAPendente`), atualizado ao salvar a inspeção e ao salvar um plano. As listagens e os indicadores
   leem só esse resumo, sem o checklist e sem os planos. Ver "Consumo de capacidade (CU)".
@@ -59,8 +59,7 @@ Os e-mails saem por um **fluxo do Power Automate**:
 O app chama o fluxo **uma vez por destinatário** (`destinatarios` traz um endereço), com o HTML pronto (modelo,
 variáveis e modo teste aplicados). Qualquer resposta fora de 2xx vira falha daquele destinatário, registrada no Log.
 A URL fica em `ConfiguracaoEmail.EndpointEnvio` e só as funções a leem: as telas recebem só o resumo (servidor, sem a
-assinatura), e ela não vai para o Log. Código em `server/lib/envioFluxo.js` (vale também no servidor local e no
-Base44). Sem a URL, cada envio volta como "nao-configurado" e a inspeção não é marcada como "e-mail enviado".
+assinatura), e ela não vai para o Log. Código em `server/lib/envioFluxo.js` (vale também no servidor local). Sem a URL, cada envio volta como "nao-configurado" e a inspeção não é marcada como "e-mail enviado".
 
 ## Consumo de capacidade (CU)
 O banco do app consome CU pelo que lê. As telas foram ajustadas para ler só o necessário, sem mudar o que mostram:

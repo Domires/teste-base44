@@ -1,14 +1,9 @@
-// Cliente com a MESMA interface do SDK do Base44 (@base44/sdk), apontando para o backend Node.js local.
-//
-// Ao migrar para o Base44, troque este arquivo por:
-//   import { createClient } from "@base44/sdk";
-//   import { getAppParams } from "@/lib/app-params";
-//   const { appId, token, functionsVersion, appBaseUrl } = getAppParams();
-//   export const base44 = createClient({ appId, token: token ?? undefined, functionsVersion, serverUrl: "", appBaseUrl });
-// O restante do código usa apenas: base44.auth.*, base44.entities.<Entidade>.*, base44.functions.invoke e
-// base44.integrations.Core.UploadFile — todos existentes no SDK.
+// Cliente do navegador no ambiente LOCAL, apontando para o servidor Node.js (server/index.js). O nome "base44" é
+// histórico (o projeto começou no formato Base44). No build do Fabric (vite --mode fabric) este arquivo é trocado por
+// src/api/fabricClient.js, com a mesma interface: base44.auth.*, base44.entities.<Entidade>.*,
+// base44.functions.invoke e base44.integrations.Core.UploadFile.
 
-// SOMENTE LOCAL: simula "quem está logado". No Base44 o usuário já vem autenticado pela plataforma (SSO);
+// SOMENTE LOCAL: simula "quem está logado". No Fabric o usuário entra com a conta Microsoft (Entra ID);
 // não existe tela de login no app. O seletor "Usuário de teste" (AppShell) grava o e-mail aqui.
 const DEV_USER_KEY = "sol_grd_sgi_dev_user";
 export const devUser = {
