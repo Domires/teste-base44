@@ -277,3 +277,10 @@ udf.func(
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("cargaDados", dados, userAgent, ctx),
   [],
 );
+
+udf.func(
+  "emailTesteGraph",
+  async (dados: string, userAgent: string, ctx: RayfinContext<Record<string, any>, "https://graph.microsoft.com"> & WithSql): Promise<string> =>
+    executar("emailTesteGraph", dados, userAgent, ctx, { tokenGraph: () => ctx.Tokens["https://graph.microsoft.com"] }),
+  [],
+);

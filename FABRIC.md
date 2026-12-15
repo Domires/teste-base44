@@ -46,6 +46,13 @@ restante do fluxo (modelos, destinatários, log) funciona.
 Solução prevista: um fluxo do **Power Automate** com gatilho HTTP. Basta trocar `enviarEmail` em
 `rayfin/functions/src/contexto.ts`, mantendo o retorno `{ sent, motivo }` e enviando um destinatário por chamada.
 
+**Teste do Microsoft Graph (Admin › Diagnóstico › "Teste de e-mail pelo Microsoft Graph")**: a função `emailTesteGraph`
+declara o recurso `https://graph.microsoft.com` e o Fabric emite o token para a identidade do app (pela documentação do
+Rayfin, hoje o dono do item). O teste mostra se o token saiu, o tipo (usuário: `scp`; aplicativo: `roles`) e as
+permissões, e tenta enviar um e-mail **para o próprio admin logado** (`/me/sendMail` com token de usuário, ou
+`/users/<remetente>/sendMail` com token de aplicativo). O token não é devolvido nem registrado. Se o envio for aceito
+(status 202), o `enviarEmail` pode usar o mesmo caminho.
+
 ## Consumo de capacidade (CU)
 O banco do app consome CU pelo que lê. As telas foram ajustadas para ler só o necessário, sem mudar o que mostram:
 

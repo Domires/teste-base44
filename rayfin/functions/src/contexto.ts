@@ -26,6 +26,8 @@ export interface Ctx {
   };
   userAgent: string;
   pendentes: Promise<unknown>[];
+  // Só na função emailTesteGraph: token do Microsoft Graph emitido para a identidade do app (ver executar.ts)
+  tokenGraph?: () => string;
 }
 
 // E-MAIL: ainda não há envio no Fabric (sem app registration no Entra ID para o Microsoft Graph).

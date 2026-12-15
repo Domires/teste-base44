@@ -25,7 +25,10 @@ export const nomeFabric = (nome) => nome.replace(/^admin\./, "gestao.").replace(
 const fns = readFileSync(path.join(RAIZ, "src", "lib", "fns.js"), "utf8");
 const nomes = [...new Set([...fns.matchAll(/call\("([\w.]+)"\)/g)].map((m) => m[1]))];
 // funções que só existem no Fabric (ver src/executar.ts)
-const extras = ["usuarioAtual", "entidadesListar", "diagnostico", "cargaDados"];
+const extras = ["usuarioAtual", "entidadesListar", "diagnostico", "cargaDados", "emailTesteGraph"];
+// Funções que pedem token de outro recurso: o recurso é declarado no tipo do contexto (é o que registra a
+// conexão no deploy) e o token chega à regra por "opcoes" (ver emailTesteGraph em src/executar.ts).
+const RECURSOS = { emailTesteGraph: { recurso: "https://graph.microsoft.com", opcao: "tokenGraph" } };
 if (!nomes.length) throw new Error("Nenhuma função encontrada em src/lib/fns.js");
 {
   const vistos = new Map();
@@ -39,11 +42,22 @@ if (!nomes.length) throw new Error("Nenhuma função encontrada em src/lib/fns.j
   }
 }
 
-const registro = (nome) => `udf.func(
+const registro = (nome) => {
+  const r = RECURSOS[nome];
+  if (r) {
+    return `udf.func(
+  "${nomeFabric(nome)}",
+  async (dados: string, userAgent: string, ctx: RayfinContext<Record<string, any>, "${r.recurso}"> & WithSql): Promise<string> =>
+    executar("${nome}", dados, userAgent, ctx, { ${r.opcao}: () => ctx.Tokens["${r.recurso}"] }),
+  [],
+);`;
+  }
+  return `udf.func(
   "${nomeFabric(nome)}",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("${nome}", dados, userAgent, ctx),
   [],
 );`;
+};
 
 const app = `// ARQUIVO GERADO por scripts/gerar.mjs — não edite (altere src/lib/fns.js e rode "npm run build").
 //

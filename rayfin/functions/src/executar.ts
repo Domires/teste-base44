@@ -93,15 +93,91 @@ extras.diagnostico = async (ctx) => {
   };
 };
 
+// TESTE de envio de e-mail pelo Microsoft Graph (Admin › Diagnóstico). A função publicada declara o recurso
+// "https://graph.microsoft.com" (scripts/gerar.mjs), e o Fabric emite o token para a IDENTIDADE DO APP (pela
+// documentação do Rayfin, hoje o dono do item), não para quem chama. Aqui descobrimos:
+//   1) se o token sai; 2) de que tipo ele é (de usuário: "scp"; de aplicativo: "roles") e que permissões traz;
+//   3) se o Graph aceita enviar um e-mail com ele — sempre PARA o próprio admin logado (destino fixo).
+// O token nunca é devolvido nem registrado; só alguns campos dele, para entender o resultado.
+const GRAPH = "https://graph.microsoft.com";
+function camposDoToken(token: string): Record<string, unknown> {
+  try {
+    const c = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+    const pegar = ["aud", "tid", "idtyp", "appid", "azp", "app_displayname", "oid", "upn", "unique_name", "name", "scp", "roles"];
+    return { ...Object.fromEntries(pegar.filter((k) => c[k] !== undefined).map((k) => [k, c[k]])), expiraEm: c.exp ? new Date(c.exp * 1000).toISOString() : null };
+  } catch {
+    return { aviso: "Não foi possível ler os campos do token (formato inesperado)." };
+  }
+}
+extras.emailTesteGraph = async (ctx, dados) => {
+  const a = await getAccess(ctx);
+  exigir(a.isAdmin, "Acesso restrito aos administradores.");
+  if (!ctx.tokenGraph) throw new HttpError(400, "Este teste só funciona na função publicada no Fabric.");
+  let token: string;
+  try {
+    token = ctx.tokenGraph();
+  } catch (e: any) {
+    return { etapa: "token", ok: false, conclusao: "O Fabric não emitiu token do Microsoft Graph para a identidade do app.", erro: String(e?.message || e) };
+  }
+  const campos = camposDoToken(token);
+  const scp = String(campos.scp || "").split(" ").filter(Boolean);
+  const roles = Array.isArray(campos.roles) ? (campos.roles as string[]) : [];
+  const tipo = campos.idtyp === "app" || (!scp.length && roles.length) ? "aplicativo" : "usuário";
+  const temMailSend = scp.includes("Mail.Send") || roles.includes("Mail.Send");
+  const remetente = String(dados.remetente || "").trim();
+  // token de usuário envia como ele mesmo (/me); token de aplicativo precisa dizer de qual caixa sai
+  const caixa = remetente ? `/users/${encodeURIComponent(remetente)}` : tipo === "usuário" ? "/me" : null;
+  const base = { token: { obtido: true, tipo, temMailSend, ...campos }, destino: ctx.user.email };
+  if (!caixa) {
+    return { ...base, etapa: "envio", ok: false, conclusao: "O token é de aplicativo: informe o remetente (uma caixa de correio da empresa) e rode de novo." };
+  }
+  const url = `${GRAPH}/v1.0${caixa}/sendMail`;
+  const corpo = {
+    message: {
+      subject: "Teste de e-mail — Programa SOL, GRD & SGI (Fabric)",
+      body: { contentType: "HTML", content: `<p>E-mail de teste enviado pela função do Fabric App via Microsoft Graph.</p><p>${new Date().toISOString()}</p>` },
+      toRecipients: [{ emailAddress: { address: ctx.user.email } }],
+    },
+    saveToSentItems: false,
+  };
+  const inicio = Date.now();
+  let status = 0;
+  let resposta = "";
+  try {
+    const r = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    status = r.status;
+    resposta = (await r.text()).slice(0, 2000);
+  } catch (e: any) {
+    resposta = `Falha de rede ao chamar o Graph: ${String(e?.message || e)}`;
+  }
+  const ok = status === 202;
+  return {
+    ...base,
+    etapa: "envio",
+    ok,
+    envio: { url, status, ms: Date.now() - inicio, resposta: resposta || null },
+    conclusao: ok
+      ? `Funcionou: o Graph aceitou o envio. Confira a caixa de ${ctx.user.email}.`
+      : status === 401 || status === 403
+        ? "O Graph recusou: o token não tem permissão para enviar e-mail por essa caixa (veja 'resposta' e 'scp'/'roles')."
+        : "O envio não foi aceito (veja 'status' e 'resposta').",
+  };
+};
+
 const todas: Record<string, Regra> = { ...(regras as Record<string, Regra>), ...extras };
 
-export async function executar(nome: string, dadosJson: string, userAgent: string, rctx: CtxFabric): Promise<string> {
+export interface OpcoesExecucao {
+  tokenGraph?: () => string;
+}
+
+export async function executar(nome: string, dadosJson: string, userAgent: string, rctx: CtxFabric, opcoes: OpcoesExecucao = {}): Promise<string> {
   let ctx: Ctx | null = null;
   try {
     const regra = todas[nome];
     if (!regra) throw new HttpError(404, `Função desconhecida: ${nome}`);
     const dados = dadosJson ? JSON.parse(dadosJson) : {};
     ctx = await criarContexto(rctx, userAgent);
+    if (opcoes.tokenGraph) ctx.tokenGraph = opcoes.tokenGraph;
     const data = await regra(ctx, dados ?? {});
     return JSON.stringify({ ok: true, data: data ?? null });
   } catch (e: any) {
