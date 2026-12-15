@@ -374,10 +374,10 @@ function EditorModelo({ tipo, c }) {
         descricao="Escreva ou cole HTML. Clique numa variável para inseri-la onde está o cursor."
         corpoClassName="p-0"
         acoes={
-          <div role="radiogroup" aria-label="Visualização" className="inline-flex rounded-lg border bg-white p-0.5 shadow-xs">
+          <div role="radiogroup" aria-label="Visualização" className="inline-flex rounded-full border bg-white p-0.5 shadow-xs">
             {[["codigo", Code2, "HTML"], ["lado", Columns2, "Lado a lado"], ["previa", Eye, "Pré-visualização"]].map(([v, Icone, rot]) => (
               <button key={v} type="button" role="radio" aria-checked={modo === v} onClick={() => setModo(v)} title={rot}
-                className={cn("inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition", modo === v ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:text-foreground", v === "lado" && "hidden lg:inline-flex")}>
+                className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition", modo === v ? "bg-primary font-semibold text-white" : "text-muted-foreground hover:text-foreground", v === "lado" && "hidden lg:inline-flex")}>
                 <Icone className="h-3.5 w-3.5" /><span className="hidden sm:inline">{rot}</span>
               </button>
             ))}

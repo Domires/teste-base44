@@ -226,19 +226,19 @@ function Formulario() {
   return (
     <div className="mx-auto max-w-3xl pb-20">
       {ocupado && <Overlay texto={ocupado} />}
-      <div className="sticky top-0 z-30 -mx-4 mb-6 border-b bg-background/85 px-4 pb-3 pt-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="sticky top-0 z-30 -mx-4 mb-6 bg-dark px-4 pb-3 pt-3 text-dark-foreground shadow-pop sm:-mx-6 sm:rounded-b-2xl sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-white"><LogoPrograma programa={programa} className="h-7 w-7 text-[10px]" /></span>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-base font-semibold leading-tight sm:text-lg">{info.tituloLongo}</h1>
             <div className="mt-1.5 flex items-center gap-2.5">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={checklist.length} aria-valuenow={respondidos} aria-label="Itens respondidos">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuemin={0} aria-valuemax={checklist.length} aria-valuenow={respondidos} aria-label="Itens respondidos">
                 <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${checklist.length ? (respondidos / checklist.length) * 100 : 0}%` }} />
               </div>
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{respondidos}/{checklist.length}</span>
+              <span className="shrink-0 text-xs tabular-nums text-white/70">{respondidos}/{checklist.length}</span>
             </div>
           </div>
-          <button onClick={sair} className="rounded-lg p-2 text-muted-foreground transition hover:bg-red-50 hover:text-destructive" title="Sair" aria-label="Sair"><LogOut className="h-5 w-5" /></button>
+          <button onClick={sair} className="rounded-full p-2 text-white/70 transition hover:bg-white/10 hover:text-white" title="Sair" aria-label="Sair"><LogOut className="h-5 w-5" /></button>
         </div>
       </div>
 
@@ -257,9 +257,9 @@ function Formulario() {
       </div>
 
       {/* rodapé fixo: Limpar | Salvar | Enviar (SGI: só Salvar — um registro por local/norma/ano) */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t bg-white/90 shadow-[0_-4px_16px_-8px_rgb(16_24_40/0.12)] backdrop-blur">
+      <div className="no-print fixed inset-x-0 bottom-0 z-40 bg-dark shadow-[0_-4px_16px_-8px_rgb(16_24_40/0.25)]">
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3">
-          <span className="mr-auto text-xs text-muted-foreground">{respondidos}/{checklist.length} respondidos</span>
+          <span className="mr-auto text-xs text-white/70">{respondidos}/{checklist.length} respondidos</span>
           <Button variant="outline" onClick={() => setConfirmLimpar(true)}><Eraser className="h-4 w-4" /> Limpar</Button>
           {programa !== "SOL" && <Button variant={programa === "SGI" ? "default" : "secondary"} onClick={salvar}><Save className="h-4 w-4" /> Salvar</Button>}
           {programa !== "SGI" && <Button onClick={enviar}><Send className="h-4 w-4" /> Enviar</Button>}

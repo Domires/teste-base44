@@ -14,7 +14,7 @@
     --card-foreground: 212 45% 14%;
     --popover: 0 0% 100%;
     --popover-foreground: 212 45% 14%;
-    --primary: 191 80% 41%;
+    --primary: 191 75% 48%;
     --primary-foreground: 0 0% 100%;
     --secondary: 190 70% 94%;
     --secondary-foreground: 194 85% 24%;
@@ -33,7 +33,7 @@
     --sol: 45 100% 50%;
     --border: 214 22% 88%;
     --input: 214 20% 81%;
-    --ring: 191 80% 41%;
+    --ring: 191 75% 48%;
     --radius: 0.625rem;
     --font-heading: "Inter", ui-sans-serif, system-ui, sans-serif;
     --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -93,6 +93,15 @@
     background-position: right 0.6rem center;
     background-size: 1rem;
   }
+  /* Barra de rolagem discreta para áreas escuras (menu lateral do Admin) */
+  .rolagem-escura {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(0 0% 100% / 0.18) transparent;
+  }
+  .rolagem-escura::-webkit-scrollbar { width: 6px; }
+  .rolagem-escura::-webkit-scrollbar-track { background: transparent; }
+  .rolagem-escura::-webkit-scrollbar-thumb { background: hsl(0 0% 100% / 0.18); border-radius: 9999px; }
+  .rolagem-escura::-webkit-scrollbar-thumb:hover { background: hsl(0 0% 100% / 0.32); }
   /* Cabeçalho de tabela */
   .th {
     @apply h-10 whitespace-nowrap bg-muted/60 px-4 text-left align-middle text-xs font-medium text-muted-foreground;

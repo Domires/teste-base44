@@ -39,7 +39,7 @@ export default function FiltrosInspecoes({ f, setF, lista = [], mostrarPrograma,
           {ativos > 0 && <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground ring-1 ring-inset ring-primary/15">{ativos} ativo{ativos > 1 ? "s" : ""}</span>}
         </div>
           {setSituacao && (
-            <div role="tablist" aria-label="Situação" className="order-3 grid w-full grid-cols-4 rounded-lg bg-muted p-1 sm:order-2 sm:inline-flex sm:w-auto">
+            <div role="tablist" aria-label="Situação" className="order-3 grid w-full grid-cols-4 rounded-full bg-muted p-1 sm:order-2 sm:inline-flex sm:w-auto">
               {SITUACOES.map((o) => (
                 <button
                   key={o.value}
@@ -49,8 +49,8 @@ export default function FiltrosInspecoes({ f, setF, lista = [], mostrarPrograma,
                   data-situacao={o.value}
                   onClick={() => setSituacao(o.value)}
                   className={cn(
-                    "whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium transition sm:px-3",
-                    situacao === o.value ? "bg-white text-foreground shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
+                    "whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium transition sm:px-3",
+                    situacao === o.value ? "bg-primary font-semibold text-white shadow-sm" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {o.label}

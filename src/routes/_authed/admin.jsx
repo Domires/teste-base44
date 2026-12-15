@@ -73,7 +73,7 @@ function AdminLayout() {
           <VoltarInicio className="w-full px-2.5 py-1.5 text-white/70 hover:bg-white/10 hover:text-white" />
         </div>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-6 pt-3">
+        <nav className="rolagem-escura flex-1 space-y-5 overflow-y-auto px-3 pb-6 pt-3">
           {MENU_ADMIN.map((g) => ({ ...g, itens: g.itens.filter((i) => !i.soFabric || base44.isFabric) })).map((g) => (
             <div key={g.grupo}>
               <div className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-white/45">{g.grupo}</div>
@@ -85,7 +85,7 @@ function AdminLayout() {
                     params={i.params}
                     search={i.search}
                     activeOptions={{ exact: !!i.exact, includeSearch: !!i.search }}
-                    className="group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                    className="group relative flex h-8 items-center gap-2.5 rounded-full px-3 text-[13px] text-white/80 transition-colors hover:bg-white/10 hover:text-white"
                     activeProps={{ className: "!bg-primary !text-white font-semibold shadow-sm" }}
                   >
                     {i.icone && <i.icone className="h-4 w-4 shrink-0 text-white/60 transition-colors group-hover:text-white group-data-[status=active]:text-white" aria-hidden="true" />}

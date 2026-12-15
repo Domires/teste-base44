@@ -69,7 +69,7 @@ function Disparos() {
       <AvisoModoTeste className="mb-4" />
       <div className="mb-4 flex items-center gap-3">
         <span className="text-sm font-semibold text-foreground">Programa:</span>
-        <div role="radiogroup" aria-label="Programa" className="inline-flex rounded-lg border bg-white p-1 shadow-sm">
+        <div role="radiogroup" aria-label="Programa" className="inline-flex rounded-full border bg-white p-1 shadow-sm">
           {["SOL", "GRD"].map((p) => (
             <button
               key={p}
@@ -77,7 +77,7 @@ function Disparos() {
               role="radio"
               aria-checked={programa === p}
               onClick={() => { setPrograma(p); setPendencias(null); setResultado(null); }}
-              className={cn("flex items-center gap-2 rounded-md border-2 px-4 py-1.5 text-sm font-semibold transition", programa === p ? "border-primary bg-primary/10 text-foreground" : "border-transparent text-muted-foreground opacity-70 hover:bg-muted hover:opacity-100")}
+              className={cn("flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-sm font-semibold transition", programa === p ? "border-primary bg-secondary text-foreground" : "border-transparent text-muted-foreground opacity-70 hover:bg-muted hover:opacity-100")}
             >
               <LogoPrograma programa={p} className="h-5" /> {p}
             </button>
