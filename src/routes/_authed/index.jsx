@@ -17,7 +17,7 @@ function Cartao({ to, icone: Icone, titulo, texto, rotulo }) {
   return (
     <Link
       to={to}
-      className="group relative flex flex-col rounded-2xl border bg-card p-5 shadow-card sm:[@media(max-height:640px)]:p-4 transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-pop"
+      className="group relative flex flex-col rounded-2xl border bg-card p-5 shadow-suave sm:[@media(max-height:640px)]:p-4 transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-pop"
     >
       <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary text-primary ring-1 ring-inset ring-primary/10 transition group-hover:bg-primary group-hover:text-white">
         <Icone className="h-5 w-5" />
@@ -87,7 +87,7 @@ function Inicio() {
         )}
 
         {nada && (
-          <div className="mx-auto mt-8 flex w-full max-w-md flex-col items-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-card">
+          <div className="mx-auto mt-8 flex w-full max-w-md flex-col items-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-suave">
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-muted"><UserX className="h-5 w-5 text-muted-foreground" /></span>
             <p className="text-sm leading-relaxed text-muted-foreground">
               Seu usuário ainda não está cadastrado como inspetor, auditor ou responsável por alguma área. Procure o administrador do programa.

@@ -205,7 +205,7 @@ function Formulario() {
 
   if (sucesso) {
     return (
-      <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-4 rounded-2xl border bg-card p-10 text-center shadow-card">
+      <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-4 rounded-2xl border bg-card p-10 text-center shadow-suave">
         <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 ring-8 ring-emerald-50/60"><CheckCircle2 className="h-8 w-8 text-success" /></span>
         <h1 className="text-xl font-semibold">{sucesso === "salva" ? "Inspeção Salva" : "Inspeção Finalizada"}</h1>
         <p className="text-sm text-muted-foreground">

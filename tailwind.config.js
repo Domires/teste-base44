@@ -12,7 +12,7 @@ export default {
       },
       boxShadow: {
         xs: "0 1px 2px 0 rgb(16 24 40 / 0.05)",
-        card: "0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.03)",
+        suave: "0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.03)",
         pop: "0 12px 32px -8px rgb(16 24 40 / 0.18), 0 4px 8px -4px rgb(16 24 40 / 0.06)",
       },
       borderRadius: {

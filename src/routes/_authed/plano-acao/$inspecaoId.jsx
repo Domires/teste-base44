@@ -132,7 +132,7 @@ function ErroAcesso({ d }) {
   };
   const [titulo, motivo, Icone] = msgs[d.erro] || msgs["nao-encontrada"];
   return (
-    <div className="mx-auto mt-10 max-w-lg rounded-2xl border bg-card p-8 text-center shadow-card">
+    <div className="mx-auto mt-10 max-w-lg rounded-2xl border bg-card p-8 text-center shadow-suave">
       <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 ring-8 ring-red-50/50"><Icone className="h-6 w-6 text-destructive" /></span>
       <h1 className="mt-5 text-xl font-semibold">{titulo}</h1>
       <div className="mt-4 rounded-lg bg-muted/60 p-3 text-sm"><b>Motivo:</b> {motivo}</div>

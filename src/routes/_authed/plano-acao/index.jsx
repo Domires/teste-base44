@@ -28,7 +28,7 @@ function SelecaoPA() {
             key={p}
             to="/plano-acao/lista"
             search={{ programa: p }}
-            className="group flex flex-col rounded-2xl border bg-card shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-pop"
+            className="group flex flex-col rounded-2xl border bg-card shadow-suave transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-pop"
           >
             <div className="flex h-40 items-center justify-center rounded-t-2xl border-b bg-gradient-to-b from-muted/60 to-white">
               <LogoPrograma programa={p} className="h-20 transition-transform duration-300 group-hover:scale-105" />

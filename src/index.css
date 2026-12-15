@@ -84,7 +84,7 @@
   }
   /* Superfície padrão (cartões, listas, tabelas) */
   .superficie {
-    @apply rounded-xl border bg-card shadow-card;
+    @apply rounded-xl border bg-card shadow-suave;
   }
   /* <select> nativo com seta própria */
   .select-nativo {
@@ -111,5 +111,5 @@
 @media print {
   .no-print { display: none !important; }
   body { background: white; }
-  .shadow-card { box-shadow: none !important; }
+  .shadow-suave { box-shadow: none !important; }
 }

@@ -86,7 +86,7 @@ function Selecao() {
     <div className="mx-auto max-w-xl">
       <Trilha itens={[{ rotulo: "Inspeção" }]} />
       {ocupado && <Overlay texto="Verificando..." />}
-      <div className="overflow-hidden rounded-2xl border bg-card shadow-card">
+      <div className="overflow-hidden rounded-2xl border bg-card shadow-suave">
         <div className="flex flex-col items-center gap-3 border-b bg-gradient-to-b from-muted/60 to-white px-6 pb-6 pt-8 text-center">
           <div className="flex h-16 items-center justify-center">
             {programa ? <LogoPrograma programa={programa} className="h-16 text-3xl" /> : <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-primary ring-1 ring-inset ring-primary/10"><ClipboardCheck className="h-7 w-7" /></span>}
@@ -139,7 +139,7 @@ function Selecao() {
       </div>
 
       {!!abertas.data?.length && (
-        <div className="mt-6 overflow-hidden rounded-2xl border bg-card shadow-card">
+        <div className="mt-6 overflow-hidden rounded-2xl border bg-card shadow-suave">
           <h2 className="flex items-center gap-2 border-b px-5 py-3.5 text-[15px] font-semibold">
             <History className="h-4 w-4 text-primary" /> Minhas avaliações em aberto e auditorias SGI do ano
           </h2>
