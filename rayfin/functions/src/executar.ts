@@ -6,7 +6,6 @@ import { exigir, getAccess } from "../../../server/lib/access.js";
 import { HttpError } from "../../../server/lib/http.js";
 import { criarContexto, type Ctx, type CtxFabric } from "./contexto.js";
 import { ENTIDADES } from "./sqlEntidades.js";
-import { VERSAO } from "./versao.gerado.js";
 
 export { configurarEnvioEmail, limparCachePerfis } from "./contexto.js";
 
@@ -28,70 +27,6 @@ const extras: Record<string, Regra> = {
     const limite = Math.min(Number(dados.limit) || 5000, 5000);
     return ctx.sr[entidade].list(typeof dados.sort === "string" ? dados.sort : undefined, limite);
   },
-  // Carga pontual de cadastros (rayfin/ferramentas/carga-planilha.mjs): grava um lote mantendo ids e datas.
-  // Registros cujo id já existe são pulados — rodar a carga de novo continua de onde parou, sem duplicar.
-  async cargaDados(ctx, dados) {
-    const a = await getAccess(ctx);
-    exigir(a.isAdmin, "Acesso restrito aos administradores.");
-    const entidade = String(dados.entidade || "");
-    if (!ENTIDADES_CARGA.includes(entidade)) throw new HttpError(400, `Entidade não permitida na carga: ${entidade}`);
-    const registros = Array.isArray(dados.registros) ? (dados.registros as Record<string, unknown>[]) : [];
-    if (registros.length > 500) throw new HttpError(400, "Lote grande demais (máximo 500 registros).");
-    if (registros.some((r) => !r || typeof r.id !== "string" || !r.id)) throw new HttpError(400, "Todo registro precisa de id.");
-    const ids = registros.map((r) => String(r.id).toLowerCase());
-    const existentes = new Set(
-      ids.length ? (await ctx.sr[entidade].filter({ id: { $in: ids } })).map((r) => String(r.id).toLowerCase()) : [],
-    );
-    const novos = registros.filter((r) => !existentes.has(String(r.id).toLowerCase()));
-    if (novos.length) await ctx.sr[entidade].importar(novos);
-    return { entidade, inseridos: novos.length, jaExistiam: registros.length - novos.length };
-  },
-};
-
-// cadastros que a carga pode gravar (inspeções, planos, usuários e logs ficam de fora)
-const ENTIDADES_CARGA = [
-  "Unidade", "Area", "Processo", "UnidadeAreaProcesso", "TipoDeInspecao", "Agendamento", "Pilar", "ItemSol", "ItemGrd", "ItemSgi",
-  "Inspetor", "Auditor", "Responsavel", "ResponsavelSgi", "Facilitador", "Gestor", "Lider", "Vinculo",
-];
-
-// mesmo nome usado no registro das funções (scripts/gerar.mjs) e no navegador (src/api/fabricClient.js)
-const nomeFabric = (nome: string) => nome.replace(/^admin\./, "gestao.").replace(/\.(\w)/g, (_, c: string) => c.toUpperCase());
-
-// Admin › Diagnóstico: roda aqui DENTRO algumas regras somente de leitura e devolve o erro real de cada uma
-// (mensagem, status, pilha, detalhes do SQL). Se aqui funcionam mas a chamada direta falha, o problema é a
-// chamada da função pelo Fabric; se falham aqui, aparece a causa.
-const TESTES_DIAGNOSTICO: [string, Record<string, unknown>][] = [
-  ["contexto", {}],
-  ["admin.indicadores", {}],
-  ["admin.listarUsuarios", {}],
-  ["admin.listarInspecoes", { ano: new Date().getFullYear(), mes: new Date().getMonth() + 1 }],
-];
-extras.diagnostico = async (ctx) => {
-  const a = await getAccess(ctx);
-  exigir(a.isAdmin, "Acesso restrito aos administradores.");
-  const testes = [];
-  for (const [nome, dados] of TESTES_DIAGNOSTICO) {
-    const inicio = Date.now();
-    try {
-      const r = await todas[nome](ctx, dados);
-      testes.push({ regra: nome, funcaoNoFabric: nomeFabric(nome), ok: true, ms: Date.now() - inicio, bytesResposta: JSON.stringify(r ?? null).length });
-    } catch (e: any) {
-      testes.push({
-        regra: nome, funcaoNoFabric: nomeFabric(nome), ok: false, ms: Date.now() - inicio,
-        erro: {
-          nome: e?.name, mensagem: String(e?.message || e), status: e?.status, codigo: e?.code,
-          sqlErrorNumber: e?.sqlErrorNumber, correlationId: e?.correlationId,
-          pilha: String(e?.stack || "").split("\n").slice(0, 8).join("\n"),
-        },
-      });
-    }
-  }
-  return {
-    versaoFuncoes: VERSAO,
-    usuario: ctx.user,
-    funcoesRegistradas: Object.keys(todas).map(nomeFabric),
-    testes,
-  };
 };
 
 const todas: Record<string, Regra> = { ...(regras as Record<string, Regra>), ...extras };

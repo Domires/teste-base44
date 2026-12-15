@@ -277,15 +277,3 @@ udf.func(
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("entidadesListar", dados, userAgent, ctx),
   [],
 );
-
-udf.func(
-  "diagnostico",
-  async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("diagnostico", dados, userAgent, ctx),
-  [],
-);
-
-udf.func(
-  "cargaDados",
-  async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("cargaDados", dados, userAgent, ctx),
-  [],
-);

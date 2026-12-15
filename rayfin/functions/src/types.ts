@@ -197,12 +197,4 @@ export type AppFunctionsSchema = {
     input: { dados: string; userAgent: string };
     output: string;
   };
-  diagnostico: {
-    input: { dados: string; userAgent: string };
-    output: string;
-  };
-  cargaDados: {
-    input: { dados: string; userAgent: string };
-    output: string;
-  };
 };

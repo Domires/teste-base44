@@ -88,7 +88,7 @@ async function chamar(nome, dados) {
   } catch (e) {
     const status = Number(e?.status) || 0;
     if (status === 401) throw precisaEntrar();
-    // detalhes completos do Fabric (Admin › Diagnóstico mostra tudo)
+    // detalhes do erro devolvido pelo Fabric
     const detalhes = { funcaoChamada: nomeFabric(nome), erro: e?.name, mensagem: e?.message, codigo: e?.code, status: e?.status, workload: e?.workload };
     throw new ApiError(status, e?.message || "Sem conexão com o servidor. Verifique sua internet e tente novamente.", detalhes);
   }
@@ -172,7 +172,6 @@ export function urlDoArquivo(ref) {
 }
 
 // versão do site publicado (commit do build), para conferir se o deploy pegou
-export const VERSAO_SITE = typeof __VERSAO_APP__ === "string" ? __VERSAO_APP__ : "desconhecida";
 
 export const base44 = {
   isLocal: false,

@@ -1,4 +1,4 @@
-// Parte comum das ferramentas de carga (gerar-carga-sql.mjs e carga-planilha.mjs): recebe os registros por
+// Parte da ferramenta de carga (gerar-carga-sql.mjs): recebe os registros por
 // entidade, passa-os pelo MESMO adaptador das funções do Fabric (rayfin/functions/src/sqlEntidades.ts) sobre um
 // SQL emulado com as tabelas geradas de rayfin/data, e grava um script T-SQL com os INSERTs.
 // Assim a separação em tabelas filhas, os textos longos e os limites de tamanho são os mesmos do app no Fabric.

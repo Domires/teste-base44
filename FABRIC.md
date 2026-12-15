@@ -78,24 +78,20 @@ O banco do app consome CU pelo que lê. As telas foram ajustadas para ler só o 
 que cada uma aparece numa lista. A primeira abertura de Admin › Início depois do deploy grava o resumo de todas (custa
 uma vez o que a tela custava antes; o que passar de 60 s é contado em memória e gravado na abertura seguinte).
 
-Para comparar versões do código sem deploy: `npm run medir:fabric` (volume sintético de 3 anos, mostra consultas,
-linhas e KB lidos por tela; `-- --anos 1`, `-- --sem-resumo` para simular dados antigos). Os números servem para
-comparar, não são o CU exato. O consumo real aparece no app **Fabric Capacity Metrics**.
+O consumo real aparece no app **Fabric Capacity Metrics**.
 
 ## Pré-requisitos
 - Node.js 20+ (testado com 24), `npm install` na raiz e em `rayfin/functions`.
 - Workspace do Fabric com capacidade e permissão para criar Fabric Apps (*preview*).
-- No Windows o caminho desta pasta tem `&`, o que quebra o `npx`. Por isso use **`npm run rayfin -- <comando>`**
-  (chama `node node_modules/@microsoft/rayfin-cli/scripts/main`).
 
 ## Deploy
 ```bash
 npm install
 npm --prefix rayfin/functions install
 
-npm run rayfin -- login                       # conta Microsoft com acesso ao workspace
-npm run rayfin -- up                          # cria/atualiza o item: banco, storage, funções e site
-npm run rayfin -- secret set ADMINS_INICIAIS  # ex.: "fulano@icl-group.com;ciclano@icl-group.com"
+npx rayfin login                       # conta Microsoft com acesso ao workspace
+npx rayfin up                          # cria/atualiza o item: banco, storage, funções e site
+npx rayfin secret set ADMINS_INICIAIS  # ex.: "fulano@icl-group.com;ciclano@icl-group.com"
 ```
 O `up` roda os builds configurados em `rayfin/rayfin.yml`: `npm run build` em `rayfin/functions` (gera
 `src/function_app.ts` e confere os tipos) e `npm run build:fabric` na raiz (site com o cliente do Fabric).
@@ -112,35 +108,12 @@ cadeia de conexão do banco SQL do item no Fabric — o editor de consultas do p
 O script mantém ids e datas e usa a mesma separação em tabelas da camada das funções.
 Fotos antigas (`/uploads/...`) não são copiadas para o Storage: as referências continuam apontando para o servidor antigo.
 
-**Carga de PRD a partir da planilha do sistema antigo** (uma aba por tabela, ex.: `cadastros_dimensoes.xlsx`):
-```bash
-npm run carga:planilha -- cadastros_dimensoes.xlsx
-```
-Converte as tabelas antigas para as entidades do app (tabelas de ligação → `Vinculo`, `TipoDeFormulario` →
-`TipoDeInspecao.Programa`, ids numéricos de itens → uuids fixos, remonta a aba `ItemSgi` quebrada), mostra um resumo
-com os avisos e **envia direto para o app publicado** pela função `cargaDados` (só administradores), em lotes — sem
-conectar no banco. Usa o login do Rayfin CLI e os dados do deploy em `rayfin/.env` (rode na pasta onde fez o
-`rayfin up`; ou passe `--api <url> --chave <chave>`, valores de `npm run rayfin -- up status`). Ids que já existem são
-pulados: se cair no meio, rode de novo. `--sql` só gera `rayfin/.temp/carga-planilha.sql`, sem enviar.
-Faça antes o `rayfin up` da versão atual (função `cargaDados` e `ItemSgi.Procedimento` com 2000 caracteres).
-
-## Diagnóstico no Fabric
-Em **Admin › Diagnóstico** (só aparece no Fabric), o botão "Rodar diagnóstico" mostra:
-- a versão (commit) do site e das funções publicadas — para conferir se o último `up` pegou;
-- a função `diagnostico`, que roda **dentro** do Fabric as regras do Painel, Inspeções e Usuários e devolve o erro
-  real de cada uma (mensagem, status, pilha, detalhes do SQL);
-- as mesmas funções chamadas direto do navegador, com todos os detalhes do erro devolvido pelo Fabric.
-
-Se as regras funcionam dentro do `diagnostico` mas falham na chamada direta, o problema é a chamada da função pelo
-Fabric (nome, publicação), não a regra. Use "Copiar resultado" para enviar o relatório.
-
 ## Desenvolvimento e testes
 - `npm run test:fabric` roda a bateria `tests/e2e-api.mjs` **contra as funções do Fabric**, sem deploy. As funções
   são empacotadas com esbuild como no deploy e rodam sobre um SQL emulado (SQLite com as tabelas geradas de
   `rayfin/data`). Não substitui um teste no Fabric de verdade (T-SQL real, limites do serviço, login), mas pega
   diferenças de regra e de mapeamento das tabelas.
 - `npm run test:e2e` continua testando o ambiente local (API e interface).
-- `npm run medir:fabric` mede o que cada tela lê do banco (ver "Consumo de capacidade").
 - `npm run dev:fabric` abre o site em modo Fabric apontando para um app já publicado. Precisa de `VITE_RAYFIN_API_URL`,
   `VITE_RAYFIN_PUBLISHABLE_KEY` e `VITE_FABRIC_*` num `.env.local`, e de `http://localhost:5173` em `allowedRedirectUris`.
 - Ao criar uma função nova em `server/functions` e `src/lib/fns.js`, rode `npm --prefix rayfin/functions run build`

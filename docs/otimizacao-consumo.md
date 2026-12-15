@@ -15,7 +15,7 @@ A explicação de como o app lê os dados agora está em [`FABRIC.md`](../FABRIC
 8. **Medir o ganho** antes de implementar.
 
 ## Como foi medido
-`npm run medir:fabric` (arquivo `tests/fabric/medir-consumo.mjs`): roda as funções do Fabric, empacotadas como no
+Com um roteiro de medição (já removido do projeto) que rodava as funções do Fabric, empacotadas como no
 deploy, sobre o SQL emulado com um volume sintético e conta, por chamada, as **consultas**, as **linhas lidas** e os
 **KB lidos**. Volume por ano: 66 locais × (SOL mensal + 3 GRD + 1 SGI) ≈ 1.050 inspeções, 31–40 itens cada,
 cerca de 20% não conformes, 70% delas com plano de ação.
@@ -74,10 +74,9 @@ e não têm "Todos". `npm run test:fabric` e `npm run test:e2e` passam.
 - **Planilha SOL/GRD** (botões da mesma tela) exporta o mês/ano filtrado.
 - **Mudança de perfil** (virar admin, cadastro de inspetor, novo vínculo): na mesma instância da função vale na hora;
   em outra instância pode levar até 60 s.
-- **Admin › Diagnóstico** chama a listagem com o mês atual.
 
 ## Deploy
-1. `npm run rayfin -- up`: cria as 5 colunas novas (opcionais) na tabela `Inspecaos`; não mexe nos dados.
+1. `npx rayfin up`: cria as 5 colunas novas (opcionais) na tabela `Inspecaos`; não mexe nos dados.
 2. Nada a rodar à mão: o resumo das inspeções antigas é calculado e gravado na primeira vez que cada uma aparece numa
    lista. A **primeira abertura de Admin › Início** depois do deploy grava o resumo de todas (custa uma vez o mesmo que
    a tela custava antes); se passar de 60 s, o resto é contado em memória e gravado na abertura seguinte.
@@ -90,4 +89,3 @@ e não têm "Todos". `npm run test:fabric` e `npm run test:e2e` passam.
 - **API de dados e dynamic claims**: não reduzem o consumo neste app (ver a análise na conversa de 15/12/2026).
 - **Segredo `ADMINS_INICIAIS`**: continua gravando `role: admin` em Usuarios (tirar alguém do segredo não tira o admin).
   Não fazia parte deste pedido.
-- **`externalEntraExchange: true`** no `rayfin.yml`: segue ligado; pode voltar a `false` depois da carga.
