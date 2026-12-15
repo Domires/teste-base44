@@ -14,3 +14,5 @@ rayfin/.deployments.json
 rayfin/.temp/
 rayfin/functions/node_modules/
 rayfin/functions/local.settings.json
+# versão das funções (commit + data do build): gerada a cada build por rayfin/functions/scripts/gerar.mjs
+rayfin/functions/src/versao.gerado.ts

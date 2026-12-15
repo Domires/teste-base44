@@ -1,0 +1,7 @@
+# Arquivos gerados por rayfin/functions/scripts/gerar.mjs (rodado em todo build/deploy): o gerador grava com LF.
+# Fixar LF aqui evita que o Git no Windows (autocrlf) os mostre como alterados depois de cada build.
+rayfin/functions/src/function_app.ts text eol=lf
+rayfin/functions/src/modelos.gerado.ts text eol=lf
+# gerados pelo CLI do Rayfin a cada "rayfin up" (typegen), também com LF
+rayfin/functions/src/types.ts text eol=lf
+rayfin/functions/src/secrets.generated.ts text eol=lf

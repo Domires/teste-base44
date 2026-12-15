@@ -113,6 +113,14 @@ export type AppFunctionsSchema = {
     input: { dados: string; userAgent: string };
     output: string;
   };
+  gestaoSalvarEndpointEmail: {
+    input: { dados: string; userAgent: string };
+    output: string;
+  };
+  gestaoTestarEndpointEmail: {
+    input: { dados: string; userAgent: string };
+    output: string;
+  };
   gestaoSalvarCadastro: {
     input: { dados: string; userAgent: string };
     output: string;
@@ -190,6 +198,10 @@ export type AppFunctionsSchema = {
     output: string;
   };
   diagnostico: {
+    input: { dados: string; userAgent: string };
+    output: string;
+  };
+  cargaDados: {
     input: { dados: string; userAgent: string };
     output: string;
   };
