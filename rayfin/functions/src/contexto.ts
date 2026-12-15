@@ -26,21 +26,18 @@ export interface Ctx {
   };
   userAgent: string;
   pendentes: Promise<unknown>[];
-  // Só na função emailTesteGraph: token do Microsoft Graph emitido para a identidade do app (ver executar.ts)
-  tokenGraph?: () => string;
 }
 
-// E-MAIL: ainda não há envio no Fabric (sem app registration no Entra ID para o Microsoft Graph).
-// Solução prevista: chamar um fluxo do Power Automate (gatilho HTTP) a partir daqui — basta trocar esta função,
-// mantendo o formato { sent, motivo }: um destinatário por chamada, como o envio local e o do Base44.
-// Enquanto isso cada envio volta como "nao-configurado": a tela Disparos mostra a situação e a inspeção NÃO é
-// marcada como "e-mail enviado".
+// E-MAIL: no Fabric os e-mails saem pelo fluxo do Power Automate configurado em Admin › Configurar e-mails › Envio
+// (server/lib/envioFluxo.js, chamado pelas regras de server/functions/admin.js). Este é só o envio PADRÃO, usado
+// quando o fluxo não está configurado: o Fabric não tem outro meio de enviar (o Microsoft Graph exige permissão no
+// Entra ID), então cada envio volta como "nao-configurado" e a inspeção NÃO é marcada como "e-mail enviado".
 type EnvioEmail = (msg: { to: string; subject: string; html: string }) => Promise<{ sent: boolean; motivo?: string }>;
 let enviarEmail: EnvioEmail = async () => ({
   sent: false,
-  motivo: "Envio de e-mail ainda não configurado no Fabric (pendente: fluxo do Power Automate).",
+  motivo: "Envio de e-mail não configurado: informe a URL do fluxo do Power Automate em Admin › Configurar e-mails › Envio.",
 });
-// Troca o envio de e-mail (usado pelo teste tests/rodar-e2e-fabric.mjs; servirá também para o fluxo do Power Automate).
+// Troca o envio de e-mail padrão (usado pelo teste tests/fabric/servidor.mjs).
 export function configurarEnvioEmail(fn: EnvioEmail) {
   enviarEmail = fn;
 }

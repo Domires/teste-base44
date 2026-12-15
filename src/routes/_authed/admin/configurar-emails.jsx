@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Braces, Code2, Columns2, Eye, FlaskConical, Info, Mail, RotateCcw, Save, Undo2, X } from "lucide-react";
+import { AlertTriangle, Braces, Code2, Columns2, Copy, Eye, FlaskConical, Info, Mail, RotateCcw, Save, Send, Trash2, Undo2, Workflow, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils";
 //  - Modo teste: todos os envios vão somente para os destinatários de teste.
 //  - Modelos do e-mail de Resultado e Plano de Ação: individual (tela Inspeções) e em lote (Disparos),
 //    com assunto, importância e corpo em HTML (variáveis {{...}}), com pré-visualização.
-const ABAS = ["teste", "individual", "lote"];
+//  - Envio: URL do gatilho HTTP do fluxo do Power Automate que envia os e-mails (server/lib/envioFluxo.js).
+const ABAS = ["teste", "individual", "lote", "envio"];
 export const Route = createFileRoute("/_authed/admin/configurar-emails")({
   validateSearch: (s) => ({ aba: ABAS.includes(s.aba) ? s.aba : "teste" }),
   component: ConfigurarEmails,
@@ -37,7 +38,7 @@ function ConfigurarEmails() {
     <div className="max-w-6xl space-y-6">
       <PageHeader
         titulo="Configurar e-mails"
-        subtitulo="Modo teste e modelos do e-mail de Resultado e Plano de Ação."
+        subtitulo="Modo teste, modelos do e-mail de Resultado e Plano de Ação e envio pelo Power Automate."
         acoes={c.ModoTeste ? <Etiqueta tom="alerta" ponto>Modo teste ATIVO</Etiqueta> : <Etiqueta tom="sucesso" ponto>Envio normal</Etiqueta>}
       />
       <Tabs value={aba} onValueChange={(v) => navigate({ search: { aba: v }, replace: true })}>
@@ -49,8 +50,13 @@ function ConfigurarEmails() {
               {c.modelos[tipo].personalizado && <span className="rounded-full bg-secondary px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-secondary-foreground">editado</span>}
             </TabsTrigger>
           ))}
+          <TabsTrigger value="envio">
+            <Workflow className="h-4 w-4" /> Envio
+            {!c.envio?.configurado && <span className="rounded-full bg-amber-100 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-amber-800">pendente</span>}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="teste"><ModoTeste c={c} /></TabsContent>
+        <TabsContent value="envio"><Envio c={c} /></TabsContent>
         {Object.keys(TIPOS_MODELO).map((tipo) => (
           <TabsContent key={tipo} value={tipo}>
             {/* key: recarrega o editor quando o modelo salvo muda */}
@@ -164,6 +170,130 @@ function ModoTeste({ c }) {
           <li>Ligar/desligar fica registrado em Logs do Sistema.</li>
         </ul>
       </Secao>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Envio (Power Automate)
+// Esquema do corpo que o app envia ao gatilho (colar em "Esquema JSON do Corpo da Solicitação" do gatilho)
+const ESQUEMA_GATILHO = `{
+  "type": "object",
+  "properties": {
+    "destinatarios": { "type": "string" },
+    "assunto": { "type": "string" },
+    "corpo": { "type": "string" }
+  },
+  "required": ["destinatarios", "assunto", "corpo"]
+}`;
+
+function Envio({ c }) {
+  const qc = useQueryClient();
+  const [url, setUrl] = useState("");
+  const [ocupado, setOcupado] = useState("");
+  const [confirmRemover, setConfirmRemover] = useState(false);
+  const [teste, setTeste] = useState(null);
+
+  async function salvar(remover = false) {
+    setOcupado("Salvando...");
+    try {
+      await adminFns.salvarEndpointEmail(remover ? { remover: true } : { url: url.trim() });
+      setUrl("");
+      setTeste(null);
+      await qc.invalidateQueries({ queryKey: CHAVE });
+      toast.success(remover ? "Envio pelo Power Automate removido." : "URL do fluxo salva. Use \"Enviar e-mail de teste\" para conferir.");
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setOcupado("");
+    }
+  }
+  async function testar() {
+    setOcupado("Enviando e-mail de teste...");
+    try {
+      const r = await adminFns.testarEndpointEmail();
+      setTeste(r);
+      if (r.ok) toast.success(`O fluxo aceitou o e-mail de teste para ${r.destinatario}.`);
+      else toast.error("O fluxo não aceitou o e-mail de teste.", { description: r.motivo, duration: 10000 });
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setOcupado("");
+    }
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      {ocupado && <Overlay texto={ocupado} />}
+      <Secao titulo="Envio pelo Power Automate" icone={Workflow} className="min-w-0">
+        <div className={cn("rounded-xl border p-4 text-sm", c.envio?.configurado ? "border-emerald-200 bg-emerald-50/60" : "border-amber-200 bg-amber-50/70")}>
+          {c.envio?.configurado ? (
+            <>
+              <div className="font-semibold text-emerald-900">Configurado: os e-mails saem pelo fluxo.</div>
+              <div className="mt-1 break-all font-mono text-xs text-emerald-900/80" aria-label="URL configurada (resumo)">{c.envio.resumo}</div>
+            </>
+          ) : (
+            <>
+              <div className="font-semibold text-amber-900">Não configurado.</div>
+              <div className="mt-1 text-[13px] text-amber-900/80">Sem a URL do fluxo, os e-mails não são enviados no Fabric e as inspeções não são marcadas como "e-mail enviado".</div>
+            </>
+          )}
+        </div>
+
+        <div className="mt-5 space-y-2">
+          <Campo rotulo={c.envio?.configurado ? "Trocar a URL do gatilho" : "URL do gatilho HTTP do fluxo"}>
+            <Input
+              type="password"
+              autoComplete="off"
+              spellCheck={false}
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://... (cole a URL HTTP do gatilho)"
+              aria-label="URL do gatilho HTTP do fluxo"
+            />
+          </Campo>
+          <p className="text-xs text-muted-foreground">A URL funciona como senha do fluxo: depois de salva, nenhuma tela mostra a URL inteira, só o servidor.</p>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={testar} disabled={!c.envio?.configurado || !!ocupado}><Send className="h-4 w-4" /> Enviar e-mail de teste</Button>
+            {c.envio?.configurado && <Button variant="outline" onClick={() => setConfirmRemover(true)} disabled={!!ocupado}><Trash2 className="h-4 w-4" /> Remover</Button>}
+          </div>
+          <Button onClick={() => salvar(false)} disabled={!url.trim() || !!ocupado}><Save className="h-4 w-4" /> Salvar</Button>
+        </div>
+        {teste && (
+          <p className={cn("mt-3 rounded-lg px-3 py-2 text-[13px] ring-1 ring-inset", teste.ok ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : "bg-red-50 text-red-900 ring-red-200")}>
+            {teste.ok ? `O fluxo aceitou o e-mail de teste para ${teste.destinatario} (${teste.ms} ms). Confira a caixa de entrada.` : `Falhou: ${teste.motivo}`}
+          </p>
+        )}
+      </Secao>
+
+      <Secao titulo="Como criar o fluxo" icone={Info}>
+        <ol className="list-decimal space-y-1.5 pl-5 text-[13px] text-foreground/80">
+          <li>No Power Automate, crie um <b>fluxo de nuvem instantâneo</b> com o gatilho <b>"Quando uma solicitação HTTP é recebida"</b>.</li>
+          <li>Em <b>"Quem pode disparar o fluxo"</b>, escolha <b>Qualquer pessoa</b> (o app chama a URL sem login; a assinatura na URL é a proteção).</li>
+          <li>Em <b>"Esquema JSON do Corpo da Solicitação"</b>, cole o esquema abaixo.</li>
+          <li>Adicione <b>"Enviar um email (V2)"</b> (Office 365 Outlook): Para = <code>destinatarios</code>, Assunto = <code>assunto</code>, Corpo = <code>corpo</code>.</li>
+          <li>Adicione <b>"Resposta"</b> com código <b>200</b> depois do envio: assim o app só considera enviado quando o e-mail saiu de fato.</li>
+          <li>Salve o fluxo, copie a <b>URL HTTP</b> do gatilho e cole aqui.</li>
+        </ol>
+        <p className="mt-3 text-[13px] text-foreground/80">O app chama o fluxo <b>uma vez por destinatário</b>, com o HTML pronto (modelo, variáveis e modo teste já aplicados).</p>
+        <div className="mt-3 flex items-center justify-between">
+          <span className="field-label">Esquema JSON</span>
+          <Button size="sm" variant="ghost" onClick={() => navigator.clipboard.writeText(ESQUEMA_GATILHO).then(() => toast.success("Esquema copiado."))}><Copy className="h-3.5 w-3.5" /> Copiar</Button>
+        </div>
+        <pre className="mt-1 overflow-auto rounded-lg border bg-muted/40 p-3 text-xs leading-relaxed">{ESQUEMA_GATILHO}</pre>
+      </Secao>
+
+      <Confirmar
+        aberto={confirmRemover}
+        onOpenChange={setConfirmRemover}
+        titulo="Remover o envio pelo Power Automate?"
+        descricao="Sem a URL do fluxo, os e-mails deixam de ser enviados no Fabric até que uma nova URL seja configurada."
+        textoConfirmar="Remover"
+        destrutivo
+        onConfirmar={() => { setConfirmRemover(false); salvar(true); }}
+      />
     </div>
   );
 }

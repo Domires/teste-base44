@@ -1019,6 +1019,19 @@ await etapa("19 Disparos SOL e GRD (com aviso de áreas sem responsáveis)", asy
   check(!!ids.linkGrd, "link GRD presente");
 });
 
+await etapa("19a Configurar e-mails: aba Envio (Power Automate)", async () => {
+  await ir("/admin/configurar-emails?aba=envio"); await sleep(600);
+  check(await temTexto("Não configurado.") && await temTexto("Como criar o fluxo") && await temTexto('"destinatarios"'), "aba Envio mostra a situação, o passo a passo e o esquema do gatilho");
+  const btTeste = await p.evaluate(() => [...document.querySelectorAll("main button")].find((b) => b.innerText.includes("Enviar e-mail de teste"))?.disabled);
+  check(btTeste === true, "teste de envio desabilitado sem URL configurada");
+  await p.type('input[aria-label="URL do gatilho HTTP do fluxo"]', "http://exemplo.com/fluxo");
+  esperado = true; // o servidor recusa com 400
+  await clicar("Salvar", "main");
+  check(await esperarToast("https://"), "URL sem https é recusada");
+  esperado = false;
+  await shot("19a-configurar-emails-envio");
+});
+
 await etapa("19b Configurar e-mails: modo teste (Programação)", async () => {
   await ir("/admin");
   const itensProg = await p.evaluate(() => [...document.querySelectorAll("aside nav a")].map((a) => a.innerText.trim()));

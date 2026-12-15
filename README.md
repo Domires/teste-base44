@@ -40,7 +40,7 @@ npm run seed:reset   # apaga o banco local e recarrega os dados iniciais
 npm run popular      # gera 1 ano de uso: ~110 inspeções SOL/GRD/SGI e ~570 planos de ação
 ```
 
-Variáveis opcionais: veja `.env.example` (SMTP para enviar e-mails de verdade; sem SMTP os e-mails ficam salvos em `server/data/outbox/`).
+Variáveis opcionais: veja `.env.example` (SMTP para enviar e-mails de verdade; sem SMTP os e-mails ficam salvos em `server/data/outbox/`). Com a URL de um fluxo do Power Automate em Admin › Configurar e-mails › Envio, os e-mails saem pelo fluxo (ver FABRIC.md, "E-mail").
 
 ## Testes
 

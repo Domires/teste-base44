@@ -13,7 +13,7 @@ ambientes: `server/functions/*.js` roda no servidor local e também dentro das f
 | Banco de dados | SQLite (`server/data/app.db`) | **SQL do app** (MSSQL), tabelas geradas de `rayfin/data/*.ts` |
 | Regras (funções) | `POST /api/functions/<nome>` | **Funções do app** (`rayfin/functions`): uma por função do `src/lib/fns.js` (`inspecao.dadosSelecao` → `inspecaoDadosSelecao`; o grupo `admin` vira `gestao`: `admin.indicadores` → `gestaoIndicadores`, porque no Fabric funções com nome começando por `admin` falham com `WorkloadException/NotFound`) |
 | Fotos, assinaturas e anexos | pasta `server/data/uploads` (`/uploads/...`) | **Storage do app**, pasta `arquivos` (até 25 MB); no banco fica `fabric://arquivos/<mês>/<uuid>__nome.ext` |
-| E-mail do plano de ação | SMTP (ou arquivo em `outbox`) | **Ainda não envia** (ver "E-mail" abaixo) |
+| E-mail do plano de ação | Fluxo do Power Automate, se configurado; senão SMTP (ou arquivo em `outbox`) | **Fluxo do Power Automate** configurado em Admin › Configurar e-mails › Envio (ver "E-mail" abaixo) |
 
 ### Banco de dados
 - Uma tabela por entidade: o Rayfin usa o plural do nome da classe (`Inspecaos`, `PlanoDeAcaos`, `Usuarios`...).
@@ -39,19 +39,28 @@ ambientes: `server/functions/*.js` roda no servidor local e também dentro das f
 - Quem tem acesso ao app no Fabric mas não está em `Usuarios` entra como usuário comum. O que cada um vê depende
   dos cadastros (Inspetor, Auditor) e dos vínculos, como hoje.
 
-### E-mail (pendente)
-Sem app registration no Entra ID não há envio pelo Microsoft Graph. Por enquanto o envio do Fabric devolve
-**"nao-configurado"**. A tela Disparos mostra essa situação, e a inspeção não é marcada como "e-mail enviado". O
-restante do fluxo (modelos, destinatários, log) funciona.
-Solução prevista: um fluxo do **Power Automate** com gatilho HTTP. Basta trocar `enviarEmail` em
-`rayfin/functions/src/contexto.ts`, mantendo o retorno `{ sent, motivo }` e enviando um destinatário por chamada.
+### E-mail (Power Automate)
+O Fabric não tem como enviar e-mail sozinho: o Microsoft Graph exige permissão no Entra ID, e o Fabric só emite token
+de outro recurso quando o item usa uma identidade própria (testado: `GenericConnectionCustomAudienceRequiresItemIdentity`).
+Os e-mails saem por um **fluxo do Power Automate**:
 
-**Teste do Microsoft Graph (Admin › Diagnóstico › "Teste de e-mail pelo Microsoft Graph")**: a função `emailTesteGraph`
-declara o recurso `https://graph.microsoft.com` e o Fabric emite o token para a identidade do app (pela documentação do
-Rayfin, hoje o dono do item). O teste mostra se o token saiu, o tipo (usuário: `scp`; aplicativo: `roles`) e as
-permissões, e tenta enviar um e-mail **para o próprio admin logado** (`/me/sendMail` com token de usuário, ou
-`/users/<remetente>/sendMail` com token de aplicativo). O token não é devolvido nem registrado. Se o envio for aceito
-(status 202), o `enviarEmail` pode usar o mesmo caminho.
+1. No Power Automate, crie um fluxo de nuvem instantâneo com o gatilho **"Quando uma solicitação HTTP é recebida"**
+   (conector premium: exige licença Power Automate Premium de quem é dono do fluxo).
+2. Em "Quem pode disparar o fluxo", escolha **Qualquer pessoa**: a função chama a URL sem login, e a assinatura
+   (`sig=...`) na URL é a proteção. Trate a URL como senha.
+3. Esquema JSON do corpo (também na tela, com botão Copiar):
+   `{ "type": "object", "properties": { "destinatarios": { "type": "string" }, "assunto": { "type": "string" }, "corpo": { "type": "string" } }, "required": ["destinatarios", "assunto", "corpo"] }`
+4. Ação **"Enviar um email (V2)"** (Office 365 Outlook): Para = `destinatarios`, Assunto = `assunto`, Corpo = `corpo`
+   (ou "Enviar um email de uma caixa de correio compartilhada (V2)").
+5. Ação **"Resposta"** com código 200 depois do envio. Sem ela o gatilho responde 202 assim que recebe, e o app
+   marca "e-mail enviado" mesmo que o envio falhe depois.
+6. Copie a **URL HTTP** do gatilho e cole em **Admin › Configurar e-mails › Envio**; use "Enviar e-mail de teste".
+
+O app chama o fluxo **uma vez por destinatário** (`destinatarios` traz um endereço), com o HTML pronto (modelo,
+variáveis e modo teste aplicados). Qualquer resposta fora de 2xx vira falha daquele destinatário, registrada no Log.
+A URL fica em `ConfiguracaoEmail.EndpointEnvio` e só as funções a leem: as telas recebem só o resumo (servidor, sem a
+assinatura), e ela não vai para o Log. Código em `server/lib/envioFluxo.js` (vale também no servidor local e no
+Base44). Sem a URL, cada envio volta como "nao-configurado" e a inspeção não é marcada como "e-mail enviado".
 
 ## Consumo de capacidade (CU)
 O banco do app consome CU pelo que lê. As telas foram ajustadas para ler só o necessário, sem mudar o que mostram:
@@ -145,7 +154,7 @@ Fabric (nome, publicação), não a regra. Use "Copiar resultado" para enviar o 
 | `rayfin/storage/Arquivos.ts` | Pasta `arquivos` do Storage (25 MB, leitura/gravação para usuários logados) |
 | `rayfin/functions/scripts/gerar.mjs` | Gera `src/function_app.ts` (registro das funções) e `src/modelos.gerado.ts` (modelo de e-mail padrão) |
 | `rayfin/functions/src/executar.ts` | Executa a regra de `server/functions` e devolve `{ ok, data }` / `{ ok: false, status, message }` |
-| `rayfin/functions/src/contexto.ts` | Usuário logado, perfil, admins iniciais, e-mail (pendente) |
+| `rayfin/functions/src/contexto.ts` | Usuário logado, perfil, admins iniciais, envio de e-mail padrão (sem o fluxo) |
 | `rayfin/functions/src/sqlEntidades.ts` | Camada de dados sobre `ctx.sql` (mesma interface do banco local) |
 | `rayfin/ferramentas/` | SQL emulado (testes) e gerador da carga inicial |
 | `src/api/fabricClient.js` | Cliente do navegador no Fabric, com a mesma interface de `base44Client.js` (o Vite troca um pelo outro no modo `fabric`) |

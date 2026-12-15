@@ -37,6 +37,8 @@ export const adminFns = {
   obterConfigEmail: call("admin.obterConfigEmail"),
   salvarConfigEmail: call("admin.salvarConfigEmail"),
   salvarModeloEmail: call("admin.salvarModeloEmail"),
+  salvarEndpointEmail: call("admin.salvarEndpointEmail"),
+  testarEndpointEmail: call("admin.testarEndpointEmail"),
   salvarCadastro: call("admin.salvarCadastro"),
   removerCadastro: call("admin.removerCadastro"),
   importarCadastro: call("admin.importarCadastro"),

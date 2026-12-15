@@ -6,6 +6,7 @@ import { z } from "zod";
 import { exigir, getAccess } from "../lib/access.js";
 import { marcarTeste } from "../lib/emailUtil.js";
 import { falha } from "../lib/http.js";
+import { enviarPorFluxo, resumoEndpoint, validarEndpoint } from "../lib/envioFluxo.js";
 import {
   CAMPOS_LISTA, NAO_GRAVADO, agendamentoDaInspecao, carregarAgenda, filtrarResumo, garantirResumos, hojeISO, inspecaoCompleta, resumirInspecao, PROGRAMAS_COM_PA,
 } from "../lib/inspecoes.js";
@@ -177,6 +178,8 @@ function resultadoTexto(insp) {
 //    (o e-mail mostra para quem iria de verdade) e as inspeções NÃO são marcadas como "e-mail enviado".
 //  - Modelos: assunto e corpo (HTML) do e-mail individual (tela Inspeções) e do e-mail em lote (Disparos).
 //    Campo vazio = modelo padrão (ASSUNTO_PADRAO e src/emails/PlanoDeAcao.html). Variáveis: VARIAVEIS_EMAIL.
+//  - Envio: URL do gatilho HTTP de um fluxo do Power Automate (server/lib/envioFluxo.js). Com ela, os e-mails saem pelo
+//    fluxo; sem ela, pelo envio padrão do ambiente (ctx.email.enviar). A URL é segredo: só o resumo vai para as telas.
 const listaEmails = (s) => [...new Set(String(s || "").split(/[;,\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
 const emailValido = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const SUFIXO = { individual: "Individual", lote: "Lote" };
@@ -190,11 +193,18 @@ async function configEmail(ctx) {
     const Assunto = c?.[`Assunto${suf}`] || "", Corpo = c?.[`Corpo${suf}`] || "";
     return [tipo, { Assunto, Corpo, personalizado: !!(Assunto.trim() || Corpo.trim()) }];
   }));
-  return {
+  const url = String(c?.EndpointEnvio || "").trim();
+  const r = {
     id: c?.id || null, ModoTeste: !!c?.ModoTeste, DestinatariosTeste: listaEmails(c?.DestinatariosTeste), updated_date: c?.updated_date || null,
     modelos, padrao: padraoEmail(ctx),
+    envio: { configurado: !!url, resumo: url ? resumoEndpoint(url) : null },
   };
+  // a URL completa fica fora do JSON (não enumerável): só quem envia a usa
+  Object.defineProperty(r, "urlEnvio", { value: url || null, enumerable: false });
+  return r;
 }
+// Envia UM e-mail pelo fluxo configurado ou, sem ele, pelo envio padrão do ambiente.
+const enviarEmail = (ctx, cfg, msg) => (cfg?.urlEnvio ? enviarPorFluxo(cfg.urlEnvio, msg) : ctx.email.enviar(msg));
 // Carrega a configuração para um envio; no modo teste exige ao menos um destinatário.
 async function configParaEnvio(ctx) {
   const c = await configEmail(ctx);
@@ -250,6 +260,41 @@ export async function salvarConfigEmail(ctx, data) {
   return configEmail(ctx);
 }
 
+// Envio pelo Power Automate: grava (ou remove) a URL do gatilho HTTP do fluxo.
+export async function salvarEndpointEmail(ctx, data) {
+  await admin(ctx);
+  const d = z.object({ url: z.string().max(5000).default(""), remover: z.boolean().default(false) }).parse(data);
+  const url = d.remover ? "" : validarEndpoint(d.url);
+  await gravarConfigEmail(ctx.sr, { EndpointEnvio: url });
+  registrarAtividade(ctx, {
+    aplicacao: APP, acao: url ? "Configurar envio de e-mail (Power Automate)" : "Remover envio de e-mail (Power Automate)", funcao: "admin.salvarEndpointEmail",
+    modelo: { servidor: url ? new URL(url).host : null }, // nunca a URL inteira (tem a assinatura)
+  });
+  return configEmail(ctx);
+}
+
+// Envia um e-mail de teste pelo fluxo configurado, só para o admin logado (não usa o modo teste nem os modelos).
+export async function testarEndpointEmail(ctx) {
+  const a = await admin(ctx);
+  const cfg = await configEmail(ctx);
+  if (!cfg.urlEnvio) falha("Configure primeiro a URL do gatilho do fluxo.");
+  const quando = new Date().toISOString();
+  const inicio = Date.now();
+  try {
+    await enviarPorFluxo(cfg.urlEnvio, {
+      to: a.email,
+      subject: "Teste de envio — Programa SOL, GRD & SGI",
+      html: `<p>E-mail de teste enviado pelo fluxo do Power Automate configurado no app.</p><p>Enviado em ${quando}.</p>`,
+    });
+  } catch (e) {
+    const motivo = String(e?.message || e);
+    registrarAtividade(ctx, { aplicacao: APP, acao: "Teste de envio de e-mail (Power Automate)", funcao: "admin.testarEndpointEmail", status: false, descricao: motivo.slice(0, 500), modelo: { destinatario: a.email } });
+    return { ok: false, destinatario: a.email, ms: Date.now() - inicio, motivo };
+  }
+  registrarAtividade(ctx, { aplicacao: APP, acao: "Teste de envio de e-mail (Power Automate)", funcao: "admin.testarEndpointEmail", modelo: { destinatario: a.email } });
+  return { ok: true, destinatario: a.email, ms: Date.now() - inicio };
+}
+
 // Envia o e-mail de uma inspeção. Nunca lança erro: devolve a situação para o lote continuar.
 // Como no Base44 (SendEmail aceita um endereço por chamada), envia UM e-mail por destinatário.
 //   situacao: "enviado" (ao menos um destinatário recebeu) | "sem-vinculo" | "falha" (nenhum recebeu: erro do servidor de e-mail)
@@ -277,7 +322,7 @@ async function enviarEmailPA(ctx, insp, origem, cfg, tipo) {
   for (const to of teste || destinatarios) {
     try {
       // um destinatário por chamada; { sent: false, motivo } = envio não configurado neste ambiente
-      const r = await ctx.email.enviar({ to, ...msg });
+      const r = await enviarEmail(ctx, cfg, { to, ...msg });
       if (r.sent) enviadoPara.push(to); else naoConfigurado = r.motivo || "Envio de e-mail não configurado.";
     } catch (e) {
       const motivo = e?.message || String(e);
@@ -302,6 +347,7 @@ function resumoLote(resultados, cfg) {
   return {
     modoTeste: !!cfg?.ModoTeste, destinatariosTeste: cfg?.ModoTeste ? cfg.DestinatariosTeste : [],
     total: resultados.length, enviados: n("enviado"), semVinculo: n("sem-vinculo"), falhas: n("falha"), naoConfigurado: n("nao-configurado"),
+    motivoNaoConfigurado: resultados.find((r) => r.situacao === "nao-configurado")?.motivo || null,
     // enviados em que algum destinatário falhou (os demais receberam)
     parciais: resultados.filter((r) => r.situacao === "enviado" && r.falhasDestinatarios?.length).length,
     erros: resultados.filter((r) => r.situacao === "falha").map(({ inspecaoId, unidade, area, data, motivo }) => ({ inspecaoId, unidade, area, data, motivo })),

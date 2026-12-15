@@ -255,6 +255,48 @@ const rest = await admin("admin.salvarModeloEmail", { tipo: "individual", restau
 await admin("admin.salvarModeloEmail", { tipo: "lote", restaurar: true });
 const envR = await admin("admin.enviarPAInspecao", { id: rSol2.id });
 ok(!rest.modelos.individual.personalizado && envR.assunto === envN.assunto, "restaurar padrão volta ao assunto/corpo originais");
+// ---- envio pelo fluxo do Power Automate (gatilho HTTP): um "fluxo" falso local recebe as chamadas ----
+{
+  const { createServer } = await import("node:http");
+  const recebidos = [];
+  let responder = 200;
+  const fluxo = createServer((req, res) => {
+    let corpo = "";
+    req.on("data", (c) => (corpo += c));
+    req.on("end", () => {
+      recebidos.push({ url: req.url, tipo: req.headers["content-type"], json: JSON.parse(corpo || "{}") });
+      res.writeHead(responder, { "content-type": "application/json" });
+      res.end(responder === 200 ? "{}" : '{"error":{"code":"ActionFailed","message":"Falha no Enviar um email"}}');
+    });
+  });
+  await new Promise((r) => fluxo.listen(0, "127.0.0.1", r));
+  const urlFluxo = `http://127.0.0.1:${fluxo.address().port}/workflows/abc/triggers/manual/paths/invoke?api-version=2016-06-01&sig=SEGREDO123`;
+  const sem = await admin("admin.obterConfigEmail");
+  ok(sem.envio && !sem.envio.configurado && sem.envio.resumo === null, "envio pelo fluxo começa não configurado");
+  try { await admin("admin.testarEndpointEmail"); ok(false, "teste sem URL deveria falhar"); } catch (e) { ok(/Configure primeiro/.test(e.message), "teste de envio exige a URL"); }
+  for (const ruim of ["http://exemplo.com/x", "nao-e-url", "ftp://x.com/a"]) {
+    try { await admin("admin.salvarEndpointEmail", { url: ruim }); ok(false, `URL ${ruim} deveria ser recusada`); } catch (e) { ok(e.status === 400, `URL recusada (${ruim}): ${e.message}`); }
+  }
+  try { await insp("admin.salvarEndpointEmail", { url: urlFluxo }); ok(false, "inspetor não configura o envio"); } catch (e) { ok(e.status === 403, "só admin configura a URL do fluxo"); }
+  const cfgF = await admin("admin.salvarEndpointEmail", { url: urlFluxo });
+  ok(cfgF.envio.configurado && !JSON.stringify(cfgF).includes("SEGREDO123") && /127\.0\.0\.1/.test(cfgF.envio.resumo), `URL salva; a tela só recebe o resumo: ${cfgF.envio.resumo}`);
+  ok(!JSON.stringify(await admin("admin.obterConfigEmail")).includes("SEGREDO123"), "obterConfigEmail não devolve a assinatura");
+  const t = await admin("admin.testarEndpointEmail");
+  ok(t.ok && recebidos.at(-1)?.json.destinatarios === "admin@sol.local" && /Teste de envio/.test(recebidos.at(-1).json.assunto) && recebidos.at(-1).tipo === "application/json", "teste de envio chega ao fluxo (para o admin logado)");
+  recebidos.length = 0;
+  const envF = await admin("admin.enviarPAInspecao", { id: rSol2.id });
+  ok(envF.enviado && recebidos.length === envF.destinatarios.length && recebidos.every((r) => r.url.includes("sig=SEGREDO123") && r.json.assunto === envF.assunto && r.json.corpo.includes("<") && envF.destinatarios.includes(r.json.destinatarios)),
+    `e-mail do PA sai pelo fluxo: ${recebidos.length} chamada(s), uma por destinatário, com destinatarios/assunto/corpo`);
+  responder = 500;
+  const tF = await admin("admin.testarEndpointEmail");
+  ok(!tF.ok && /respondeu 500/.test(tF.motivo) && !tF.motivo.includes("SEGREDO123"), `fluxo com erro: teste mostra o motivo sem a URL (${tF.motivo})`);
+  try { await admin("admin.enviarPAInspecao", { id: rSol2.id }); ok(false, "envio com o fluxo falhando deveria avisar"); } catch (e) { ok(/Falha ao enviar o e-mail/.test(e.message) && !e.message.includes("SEGREDO123"), "falha do fluxo vira falha do envio (sem expor a URL)"); }
+  const logsF = await (await fetch(`${B}/api/entities/LogAuditoria?sort=-Data&limit=50`, { headers: { "x-dev-user": "admin@sol.local" } })).json();
+  ok(!JSON.stringify(logsF).includes("SEGREDO123"), "a assinatura da URL não aparece no Log");
+  const cfgR = await admin("admin.salvarEndpointEmail", { remover: true });
+  ok(!cfgR.envio.configurado, "remover a URL volta ao envio padrão do ambiente");
+  fluxo.close();
+}
 const pl = await admin("admin.exportarPlanilha", { programa: "GRD" });
 ok(pl.linhas.length >= 1 && pl.colunas.length === 11, `planilha GRD: ${JSON.stringify(pl.linhas[0])}`);
 // planilha GRD dinâmica: renomear um pilar mantém as inspeções antigas na mesma coluna, com o nome novo

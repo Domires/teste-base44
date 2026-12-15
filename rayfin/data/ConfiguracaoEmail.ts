@@ -15,6 +15,8 @@ export class ConfiguracaoEmail {
   @text({ max: 4000, optional: true }) CorpoIndividual?: string;
   @text({ max: 400, optional: true }) AssuntoLote?: string;
   @text({ max: 4000, optional: true }) CorpoLote?: string;
+  // URL do gatilho HTTP do fluxo do Power Automate que envia os e-mails (segredo: só as funções leem)
+  @text({ max: 2000, optional: true }) EndpointEnvio?: string;
   @text({ optional: true, max: 40 }) created_date?: string; // data-hora ISO 8601 (preenchido pelas funções)
   @text({ optional: true, max: 40 }) updated_date?: string;
   @text({ optional: true, max: 320 }) created_by?: string; // e-mail de quem criou

@@ -27,6 +27,10 @@
     "CorpoLote": {
       "type": "string",
       "description": "Corpo HTML do e-mail em lote. Vazio = modelo padrão"
+    },
+    "EndpointEnvio": {
+      "type": "string",
+      "description": "URL do gatilho HTTP do fluxo do Power Automate que envia os e-mails (segredo: as telas só recebem o resumo). Vazio = envio padrão do ambiente"
     }
   },
   "rls": {

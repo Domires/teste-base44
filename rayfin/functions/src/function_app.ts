@@ -153,6 +153,18 @@ udf.func(
 );
 
 udf.func(
+  "gestaoSalvarEndpointEmail",
+  async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.salvarEndpointEmail", dados, userAgent, ctx),
+  [],
+);
+
+udf.func(
+  "gestaoTestarEndpointEmail",
+  async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.testarEndpointEmail", dados, userAgent, ctx),
+  [],
+);
+
+udf.func(
   "gestaoSalvarCadastro",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("admin.salvarCadastro", dados, userAgent, ctx),
   [],
@@ -275,12 +287,5 @@ udf.func(
 udf.func(
   "cargaDados",
   async (dados: string, userAgent: string, ctx: RayfinContext & WithSql): Promise<string> => executar("cargaDados", dados, userAgent, ctx),
-  [],
-);
-
-udf.func(
-  "emailTesteGraph",
-  async (dados: string, userAgent: string, ctx: RayfinContext<Record<string, any>, "https://graph.microsoft.com"> & WithSql): Promise<string> =>
-    executar("emailTesteGraph", dados, userAgent, ctx, { tokenGraph: () => ctx.Tokens["https://graph.microsoft.com"] }),
   [],
 );
